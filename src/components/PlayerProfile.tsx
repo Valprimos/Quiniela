@@ -10,8 +10,7 @@ import { ProfileSkeleton } from './Skeleton';
 import { fetchJson, load, peek } from '@/lib/clientCache';
 import { fmt, pctOf } from './statsUtil';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
-import type { Trophy } from '@/lib/trophies';
-import TrophyCabinet from './TrophyCabinet';
+import TrophyButton from './TrophyButton';
 
 export type ProfileTarget = { id: string; name: string; avatar: number | null };
 
@@ -127,24 +126,6 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-type TrophiesDTO = { trophies: Record<string, Trophy[]> };
-
-// Las copas de todos los jugadores de la pandilla (una sola petición, en caché unos segundos)
-function useTrophies(meId: string, version: number): Record<string, Trophy[]> | null {
-  const key = `trophies:${meId}`;
-  const [data, setData] = useState<Record<string, Trophy[]> | null>(() => peek<TrophiesDTO>(key)?.trophies ?? null);
-  useEffect(() => {
-    let alive = true;
-    load(key, () => fetchJson<TrophiesDTO>('/api/trophies'), { ttl: 60_000, tag: version })
-      .then((j) => alive && setData(j.trophies))
-      .catch(() => {}); // sin datos no se enseña la vitrina: unas telarañas falsas serían injustas
-    return () => {
-      alive = false;
-    };
-  }, [key, version]);
-  return data;
-}
-
 export default function PlayerProfileModal({
   target,
   meId,
@@ -184,7 +165,6 @@ export default function PlayerProfileModal({
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
 
-  const trophies = useTrophies(meId, version);
   const p: PlayerStat | undefined = stats?.players.find((x) => x.playerId === target.id);
   const position = stats && p ? 1 + stats.players.filter((x) => x.points > p.points).length : null;
   const mine = target.id === meId;
@@ -218,7 +198,7 @@ export default function PlayerProfileModal({
           )}
         </div>
 
-        {trophies && <TrophyCabinet trophies={trophies[target.id] ?? []} name={target.name} id={target.id} avatar={target.avatar} />}
+        <TrophyButton playerId={target.id} name={target.name} avatar={target.avatar} meId={meId} version={version} mine={mine} />
 
         {!stats && !failed && <ProfileSkeleton />}
         {failed && <p className="notice">No se pudieron cargar las estadísticas.</p>}

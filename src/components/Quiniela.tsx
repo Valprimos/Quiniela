@@ -13,6 +13,7 @@ import LoginForm from './LoginForm';
 import Avatar from './Avatar';
 import { AppSkeleton, MatchesSkeleton, RankingSkeleton } from './Skeleton';
 import { clear as clearCache } from '@/lib/clientCache';
+import { TrophyModal } from './TrophyButton';
 import PlayerProfileModal, { ProfileCtx, useProfile, type ProfileTarget } from './PlayerProfile';
 import { unsubscribeBrowser } from '@/lib/pushClient';
 import TeamModal from './TeamModal';
@@ -605,6 +606,7 @@ export default function Quiniela() {
   const [panel, setPanel] = useState<'pin' | 'notify' | 'admin' | 'profile' | 'league' | 'invite' | null>(null);
   const [menuKey, setMenuKey] = useState(0);
   const [profile, setProfile] = useState<ProfileTarget | null>(null);
+  const [showTrophies, setShowTrophies] = useState(false);
   const openProfile = useCallback((t: ProfileTarget) => setProfile(t), []);
   const showPin = panel === 'pin';
   const showNotify = panel === 'notify';
@@ -1029,6 +1031,7 @@ export default function Quiniela() {
           me={data.me}
           refreshKey={menuKey}
           onProfile={editProfile}
+          onTrophies={() => setShowTrophies(true)}
           onNotify={() => openPanel('notify')}
           onPin={() => openPanel('pin')}
           onAdmin={() => openPanel('admin')}
@@ -1060,6 +1063,7 @@ export default function Quiniela() {
         <ProfilePanel
           me={data.me}
           focus={profileFocus}
+          version={data.finishedTotal}
           onClose={() => setPanel(null)}
           onSaved={() => {
             setMenuKey((k) => k + 1);
@@ -1300,6 +1304,17 @@ export default function Quiniela() {
         <SeasonPicks
           onClose={() => setShowSeason(false)}
           onChanged={season.refresh}
+        />
+      )}
+
+      {showTrophies && (
+        <TrophyModal
+          playerId={data.me.id}
+          name={data.me.name}
+          avatar={data.me.avatar}
+          meId={data.me.id}
+          version={data.finishedTotal}
+          onClose={() => setShowTrophies(false)}
         />
       )}
 

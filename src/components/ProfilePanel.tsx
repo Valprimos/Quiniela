@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Avatar from './Avatar';
+import TrophyButton from './TrophyButton';
 import { fetchJson, load, peek } from '@/lib/clientCache';
 
 type Me = { id: string; name: string; avatar: number | null };
@@ -46,11 +47,13 @@ export type ProfileFocus = { target: 'photo' | 'name'; n: number };
 export default function ProfilePanel({
   me,
   focus,
+  version = 0,
   onClose,
   onSaved,
 }: {
   me: Me;
   focus?: ProfileFocus | null;
+  version?: number;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -137,6 +140,7 @@ export default function ProfilePanel({
   return (
     <section className="pinpanel profilepanel" aria-label="Editar perfil">
       <h3 className="sh small">Tu perfil</h3>
+      <TrophyButton playerId={me.id} name={me.name} avatar={me.avatar} meId={me.id} version={version} mine />
 
       <div className="pp-photo">
         {photo ? (

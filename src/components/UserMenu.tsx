@@ -14,6 +14,7 @@ export default function UserMenu({
   me,
   refreshKey,
   onProfile,
+  onTrophies,
   onNotify,
   onPin,
   onAdmin,
@@ -24,6 +25,7 @@ export default function UserMenu({
   me: Me;
   refreshKey: number;
   onProfile: (focus?: 'photo' | 'name') => void;
+  onTrophies: () => void;
   onNotify: () => void;
   onPin: () => void;
   onAdmin: () => void;
@@ -158,6 +160,9 @@ export default function UserMenu({
           </button>
 
           <hr />
+          <button type="button" role="menuitem" className="um-item" onClick={pick(onTrophies)}>
+            Mi vitrina de trofeos
+          </button>
           <button type="button" role="menuitem" className="um-item" onClick={editProfile()}>
             Editar perfil
           </button>
