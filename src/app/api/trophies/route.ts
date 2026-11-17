@@ -3,10 +3,12 @@ import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { fetchAll } from '@/lib/paging';
 import { trophiesFromArchive } from '@/lib/trophies';
+import { sanitizeStyle, type CabinetStyle } from '@/lib/cabinet';
 
 export const dynamic = 'force-dynamic';
 
-// Vitrina de trofeos: las copas de todos los jugadores de tu pandilla, por id de jugador
+// Vitrina de trofeos: las copas de todos los jugadores de tu pandilla y cómo ha personalizado cada uno la suya,
+// por id de jugador
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
@@ -24,5 +26,12 @@ export async function GET() {
     return res as { data: Row[] | null };
   });
 
-  return NextResponse.json({ trophies: trophiesFromArchive(rows) });
+  // Estilo de cada vitrina. Si aún no se ha ejecutado la migración (columna inexistente), todas salen por defecto.
+  const cabinets: Record<string, CabinetStyle> = {};
+  const styled = await db().from('players').select('id,cabinet').eq('group_id', session.gid).not('cabinet', 'is', null);
+  if (!styled.error) {
+    for (const p of (styled.data ?? []) as { id: string; cabinet: unknown }[]) cabinets[p.id] = sanitizeStyle(p.cabinet);
+  }
+
+  return NextResponse.json({ trophies: trophiesFromArchive(rows), cabinets });
 }

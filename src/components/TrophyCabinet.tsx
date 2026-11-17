@@ -1,10 +1,11 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Trophy } from '@/lib/trophies';
 import { competitionDef } from '@/lib/competitions';
 import { GLYPHS, GLYPH_CAP, GLYPH_UPM } from '@/lib/trophyGlyphs';
+import { DEFAULT_STYLE, LIGHTS, WALLS, WOODS, type CabinetStyle } from '@/lib/cabinet';
 import { hueOf, initialsOf } from './Avatar';
 
 // ---------------------------------------------------------------------------------------------
@@ -238,11 +239,13 @@ export default function TrophyCabinet({
   name,
   id: playerId,
   avatar,
+  look,
 }: {
   trophies: Trophy[];
   name: string;
   id: string;
   avatar: number | null;
+  look?: CabinetStyle;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const id = (k: string) => `vt${uid}-${k}`;
@@ -256,11 +259,28 @@ export default function TrophyCabinet({
   const cupH = CUP_H * S;
   const empty = n === 0;
 
-  // Cada jugador tiene su propio tono de luz y de fondo: el mismo que la app usa para sus iniciales
-  const hue = hueOf(name);
-  const wallTop = hsl(hue, 34, 6);
-  const wallBottom = hsl(hue, 30, 15);
-  const glow = hsl(hue, 70, 52);
+  // Estilo de la vitrina (el que haya elegido su dueño). 'Mi color' usa el tono que la app da a sus iniciales.
+  const st = look ?? DEFAULT_STYLE;
+  const woodFile = (WOODS.find((w) => w.id === st.wood) ?? WOODS[0]).file;
+  const wallDef = WALLS.find((w) => w.id === st.wall) ?? WALLS[0];
+  const lightDef = LIGHTS.find((l) => l.id === st.light) ?? LIGHTS[0];
+  const nameHue = hueOf(name);
+  const hue = wallDef.hue ?? nameHue;
+  const wallTop = hsl(hue, wallDef.sat, 6);
+  const wallBottom = hsl(hue, Math.max(wallDef.sat - 4, 3), 15);
+  const glow = hsl(hue, wallDef.sat > 20 ? 70 : 8, 52);
+
+  // Con zoom en el móvil se pausan las animaciones: repintar un dibujo tan grande 60 veces por segundo, ampliado,
+  // agota la memoria del navegador (era lo que daba el error)
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const check = () => setZoomed(vv.scale > 1.08);
+    check();
+    vv.addEventListener('resize', check);
+    return () => vv.removeEventListener('resize', check);
+  }, []);
 
   const inRow = (r: number) => (n === 0 ? PER_ROW : Math.min(PER_ROW, n - r * PER_ROW));
   const slotX = (r: number, j: number) => glassX + GLASS_W / 2 + (j - (inRow(r) - 1) / 2) * (GLASS_W / PER_ROW);
@@ -274,7 +294,7 @@ export default function TrophyCabinet({
   const plateX = 36;
   const plateW = W - 2 * plateX;
   const cameo = { x: 62, y: plateY + plateH / 2 };
-  const plateText = `VITRINA DE ${fitName(name, 18)}`;
+  const plateText = st.motto || `VITRINA DE ${fitName(name, 18)}`;
   const plateSize = Math.min(9.6, sizeForWidth(plateText, 148, 0.12));
   const countText = `${n} ${n === 1 ? 'COPA' : 'COPAS'}`;
 
@@ -296,16 +316,17 @@ export default function TrophyCabinet({
   const midY = glassY + glassH / 2;
 
   return (
-    <div className="vt-wrap">
+    <div className={zoomed ? 'vt-wrap vt-zoomed' : 'vt-wrap'}>
       <style>{CSS}</style>
+      <div className="vt-frame">
       <svg viewBox={`0 0 ${W} ${H}`} className="vt-svg" role="img" aria-label={label}>
         <defs>
           {/* ---- materiales ---- */}
           <pattern id={id('woodH')} patternUnits="userSpaceOnUse" width="256" height="256">
-            <image href="/vitrina/madera.jpg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
+            <image href={woodFile} x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
           </pattern>
           <pattern id={id('woodV')} patternUnits="userSpaceOnUse" width="256" height="256" patternTransform="rotate(90)">
-            <image href="/vitrina/madera.jpg" x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
+            <image href={woodFile} x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
           </pattern>
           <pattern id={id('velvet')} patternUnits="userSpaceOnUse" width="64" height="64">
             <image href="/vitrina/terciopelo.png" x="0" y="0" width="64" height="64" />
@@ -391,25 +412,25 @@ export default function TrophyCabinet({
             <stop offset="1" stopColor="#000" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={id('ledGlow')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffe3b0" stopOpacity="0.5" />
-            <stop offset="1" stopColor="#ffe3b0" stopOpacity="0" />
+            <stop offset="0" stopColor={lightDef.glow} stopOpacity="0.5" />
+            <stop offset="1" stopColor={lightDef.glow} stopOpacity="0" />
           </linearGradient>
           <linearGradient id={id('led')} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#fff2d0" stopOpacity="0.1" />
-            <stop offset="0.5" stopColor="#fff8e6" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#fff2d0" stopOpacity="0.1" />
+            <stop offset="0" stopColor={lightDef.led} stopOpacity="0.1" />
+            <stop offset="0.5" stopColor={lightDef.led} stopOpacity="0.95" />
+            <stop offset="1" stopColor={lightDef.led} stopOpacity="0.1" />
           </linearGradient>
           <radialGradient id={id('haze')} cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#ffeab8" stopOpacity="0.34" />
-            <stop offset="1" stopColor="#ffeab8" stopOpacity="0" />
+            <stop offset="0" stopColor={lightDef.haze} stopOpacity="0.34" />
+            <stop offset="1" stopColor={lightDef.haze} stopOpacity="0" />
           </radialGradient>
           <linearGradient id={id('beam')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fff1c8" stopOpacity="0.3" />
-            <stop offset="1" stopColor="#fff1c8" stopOpacity="0" />
+            <stop offset="0" stopColor={lightDef.beam} stopOpacity="0.3" />
+            <stop offset="1" stopColor={lightDef.beam} stopOpacity="0" />
           </linearGradient>
           <radialGradient id={id('pool')} cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#fff1c8" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#fff1c8" stopOpacity="0" />
+            <stop offset="0" stopColor={lightDef.beam} stopOpacity="0.6" />
+            <stop offset="1" stopColor={lightDef.beam} stopOpacity="0" />
           </radialGradient>
           <radialGradient id={id('ambient')} cx="0.5" cy="1" r="0.8">
             <stop offset="0" stopColor={glow} stopOpacity="0.32" />
@@ -435,6 +456,9 @@ export default function TrophyCabinet({
           </radialGradient>
           <clipPath id={id('glass')}>
             <rect x={glassX} y={glassY} width={GLASS_W} height={glassH} />
+          </clipPath>
+          <clipPath id={id('crest')}>
+            <circle cx={W / 2} cy="31" r="21.4" />
           </clipPath>
           <clipPath id={id('cameo')}>
             <circle cx={cameo.x} cy={cameo.y} r="11" />
@@ -528,7 +552,17 @@ export default function TrophyCabinet({
         <circle cx={W / 2} cy="31" r="28.5" fill="none" stroke="#000" strokeOpacity="0.6" strokeWidth="1.5" />
         <circle cx={W / 2} cy="31" r="25" fill="#1b0f07" stroke={url('brassH')} strokeWidth="3.4" />
         <circle cx={W / 2} cy="31" r="21.4" fill="none" stroke="#f6dc8a" strokeOpacity="0.45" strokeWidth="0.7" />
-        <image href="/valprimos.png" x={W / 2 - 20} y={31 - 19} width="40" height="38" preserveAspectRatio="xMidYMid meet" />
+        {st.crest === 'foto' ? (
+          <g>
+            <circle cx={W / 2} cy="31" r="21.4" fill={hsl(nameHue, 38, 26)} />
+            <Run text={plain(initialsOf(name))} cx={W / 2} baseline={31 + 7} size={20} tracking={0.05} fill={hsl(nameHue, 75, 82)} />
+            {avatar ? (
+              <image href={`/api/avatar/${playerId}?v=${avatar}`} x={W / 2 - 21.4} y={31 - 21.4} width="42.8" height="42.8" preserveAspectRatio="xMidYMid slice" clipPath={url('crest')} />
+            ) : null}
+          </g>
+        ) : (
+          <image href="/valprimos.png" x={W / 2 - 20} y={31 - 19} width="40" height="38" preserveAspectRatio="xMidYMid meet" />
+        )}
         <path d={`M${W / 2 - 21},25 A22,22 0 0 1 ${W / 2 - 4},10.5`} fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="2" strokeLinecap="round" />
 
         {/* zócalo: moldura, panel rehundido y placa atornillada */}
@@ -557,8 +591,8 @@ export default function TrophyCabinet({
         ))}
         <circle cx={cameo.x} cy={cameo.y + 1.5} r="14.5" fill="#000" opacity="0.35" />
         <circle cx={cameo.x} cy={cameo.y} r="14.5" fill="#24150b" stroke={url('brassH')} strokeWidth="2.4" />
-        <circle cx={cameo.x} cy={cameo.y} r="11" fill={hsl(hue, 38, 26)} />
-        <Run text={plain(initialsOf(name))} cx={cameo.x} baseline={cameo.y + 3.5} size={10} tracking={0.05} fill={hsl(hue, 75, 82)} />
+        <circle cx={cameo.x} cy={cameo.y} r="11" fill={hsl(nameHue, 38, 26)} />
+        <Run text={plain(initialsOf(name))} cx={cameo.x} baseline={cameo.y + 3.5} size={10} tracking={0.05} fill={hsl(nameHue, 75, 82)} />
         {avatar ? (
           <image href={`/api/avatar/${playerId}?v=${avatar}`} x={cameo.x - 11} y={cameo.y - 11} width="22" height="22" preserveAspectRatio="xMidYMid slice" clipPath={url('cameo')} />
         ) : null}
@@ -596,7 +630,7 @@ export default function TrophyCabinet({
                       <polygon points={`${cx - 9},${rowTop + 4} ${cx + 9},${rowTop + 4} ${cx + 60},${by} ${cx - 60},${by}`} fill={url('beam')} />
                       <ellipse cx={cx} cy={by + 1} rx="54" ry="7" fill={url('pool')} />
                       <ellipse cx={cx} cy={rowTop + 3.4} rx="9" ry="2.8" fill={url('brassH')} />
-                      <ellipse cx={cx} cy={rowTop + 4.4} rx="5" ry="1.4" fill="#fff9e0" />
+                      <ellipse cx={cx} cy={rowTop + 4.4} rx="5" ry="1.4" fill={lightDef.led} />
                     </g>
                   );
                 })}
@@ -624,7 +658,7 @@ export default function TrophyCabinet({
           {/* polvo flotando en la luz */}
           <g aria-hidden="true">
             {motes.map((m, i) => (
-              <circle key={i} className="vt-mote" cx={m.x.toFixed(1)} cy={m.y.toFixed(1)} r={m.r.toFixed(2)} fill={empty ? '#cfc6b0' : '#fff3c8'} style={{ animationDelay: `${m.d.toFixed(2)}s`, animationDuration: `${m.t.toFixed(2)}s` }} />
+              <circle key={i} className="vt-mote" cx={m.x.toFixed(1)} cy={m.y.toFixed(1)} r={m.r.toFixed(2)} fill={empty ? '#cfc6b0' : lightDef.beam} style={{ animationDelay: `${m.d.toFixed(2)}s`, animationDuration: `${m.t.toFixed(2)}s` }} />
             ))}
           </g>
 
@@ -729,6 +763,7 @@ export default function TrophyCabinet({
         {/* canto biselado de todo el mueble */}
         <rect x="0.8" y="0.8" width={W - 1.6} height={H - 1.6} rx="8.4" fill="none" stroke={url('bevel')} strokeWidth="1.6" />
       </svg>
+      </div>
       {empty && <p className="vt-note">Ni una copa todavía. Las telarañas no mienten.</p>}
     </div>
   );
@@ -736,7 +771,8 @@ export default function TrophyCabinet({
 
 const CSS = `
 .vt-wrap { margin: 16px 0 6px; }
-.vt-svg { display: block; width: 100%; height: auto; border-radius: 10px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+.vt-frame { border-radius: 10px; box-shadow: 0 10px 22px rgba(0,0,0,.45); }
+.vt-svg { display: block; width: 100%; height: auto; border-radius: 10px; }
 .vt-note { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
 .vt-web-ray { fill: none; stroke: #eef2f4; stroke-opacity: .5; stroke-width: .8; }
 .vt-web-ring { fill: none; stroke: #eef2f4; stroke-opacity: .42; stroke-width: .7; }
@@ -772,6 +808,10 @@ const CSS = `
 @keyframes vt-flutter { from { transform: scale(1) skewX(0deg); } to { transform: scale(1.014) skewX(.9deg); } }
 @keyframes vt-swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes vt-drop-spider { 0%, 12% { transform: translateY(0); } 42%, 58% { transform: translateY(46px); } 88%, 100% { transform: translateY(0); } }
+.vt-zoomed *, .vt-zoomed { animation: none !important; transition: none !important; }
+.vt-zoomed .vt-mote, .vt-zoomed .vt-glint, .vt-zoomed .vt-sweep, .vt-zoomed .vt-gleam { display: none; }
+.vt-zoomed .vt-spark { opacity: .8; transform: none; }
+.vt-zoomed .vt-beam-dead, .vt-zoomed .vt-led-dead { opacity: .1; }
 @media (prefers-reduced-motion: reduce) {
   .vt-flutter, .vt-spider-drop, .vt-spider, .vt-beam, .vt-beam-dead, .vt-led, .vt-led-dead, .vt-mote, .vt-cup, .vt-aura, .vt-glint, .vt-sweep, .vt-gleam { animation: none; }
   .vt-beam-dead, .vt-led-dead { opacity: .1; }
