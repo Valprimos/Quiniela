@@ -37,6 +37,7 @@ El sitio se sirve por HTTPS. En iPhone, ábrelo en Safari y usa **Compartir → 
 - Registro independiente de sesiones en Matemáticas personal, Inglés personal, Python y otras áreas.
 - Asignaturas y notas de exámenes y evaluaciones, medias normalizadas sobre 10 y evolución por asignatura.
 - Extras editables que no afectan a hábitos, rachas ni porcentaje diario.
+- **Proyectos**: puntuales (con fechas) o que se repiten solos cada día, semana, 2 semanas o mes (como un hábito o un proyecto semanal periódico). Al final del periodo, o el día que decidas, marcas cuántas veces lo cumpliste (0 = no cumplido) y suma +1 por vez a cada día del periodo; con 2 («doble entretenimiento») suma +2. Los periodos sin marcar se pueden recuperar, y cuentan para el día productivo y el calendario.
 - Calendario, ánimo, reflexiones con guardado automático, objetivos, estadísticas basadas en registros y copias JSON.
 - **Selector de día** en *Hoy*: tira con los últimos 14 días, flechas, calendario para fechas antiguas y aviso claro cuando registras un día pasado. No se pueden registrar días futuros.
 - **Contenido diario** que cambia cada día: cita (con autor y obra), dato curioso (con enlace para consultarlo) e inglés del día. Solo se ve el de hoy y el de días ya pasados; el archivo muestra lo que ya ha salido y tus favoritos. El contenido está en `src/contenido.js`, listo para ampliar.
@@ -46,9 +47,3 @@ El sitio se sirve por HTTPS. En iPhone, ábrelo en Safari y usa **Compartir → 
 ## Especificación
 
 Los requisitos completos están en [docs/REQUISITOS.md](docs/REQUISITOS.md).
-
-## Quiniela: importar el xG de La Liga
-
-El xG de La Liga se importa de Sofascore ejecutando `scripts/import-xg.py` en tu ordenador después de cada jornada
-(`pip install -U curl_cffi`, variables `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`, y `python3 scripts/import-xg.py --dry-run`
-para probar). Guía completa en [scripts/README.md](scripts/README.md).
