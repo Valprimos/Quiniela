@@ -13,7 +13,6 @@ export type MatchLite = {
   away_score: number | null;
   admin_locked?: boolean;
   is_pleno?: boolean;
-  is_special?: boolean;
   season?: number;
 };
 

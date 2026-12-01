@@ -14,26 +14,19 @@ export function resultOf(
 }
 
 // Fuente única para los puntos de un pronóstico ya terminado: partidos normales,
-// 1 punto por acertar el signo; Pleno al 15 y partido especial exacto, 3 por acertar el marcador.
+// 1 punto por acertar el signo; Pleno al 15, 3 puntos solo por acertar el marcador.
 export function pointsForPrediction(input: {
   result: Pick | null;
   pick: string | null;
   isPleno: boolean;
-  isSpecial?: boolean;
   homeScore: number | null;
   awayScore: number | null;
   plenoHome: number | null;
   plenoAway: number | null;
 }): number {
-  const { result, pick, isPleno, isSpecial, homeScore, awayScore, plenoHome, plenoAway } = input;
+  const { result, pick, isPleno, homeScore, awayScore, plenoHome, plenoAway } = input;
   if (result == null) return 0;
-  if (isPleno) {
-    return plenoHome === homeScore && plenoAway === awayScore ? 3 : 0;
-  }
-  if (isSpecial) {
-    if (plenoHome === homeScore && plenoAway === awayScore) return 3;
-    return pick === result ? 1 : 0;
-  }
+  if (isPleno) return plenoHome === homeScore && plenoAway === awayScore ? 3 : 0;
   return pick === result ? 1 : 0;
 }
 

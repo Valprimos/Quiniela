@@ -85,7 +85,7 @@ export function computeLuck(input: {
     const m = u.match;
     const plenoHome = pr.pleno_home ?? null;
     const plenoAway = pr.pleno_away ?? null;
-    a.real += pointsForPrediction({ result: u.result, pick: pr.pick, isPleno: m.is_pleno === true, isSpecial: m.is_special === true,
+    a.real += pointsForPrediction({ result: u.result, pick: pr.pick, isPleno: m.is_pleno === true,
       homeScore: m.home_score, awayScore: m.away_score, plenoHome, plenoAway });
     if (m.is_pleno && plenoHome != null && plenoAway != null) {
       // Pleno al 15: tres puntos solo si se acierta el marcador exacto.

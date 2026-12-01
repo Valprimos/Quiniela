@@ -73,7 +73,6 @@ export type PlayerStat = {
   pleno15: Rec;
   // Desglose por competición (clave: 'PD', 'CL')
   byComp: Record<string, CompTally>;
-  special: CompTally;
   // Últimos 10 partidos terminados, del más antiguo al más reciente
   form: FormMark[];
   formInfo: FormEntry[]; // mismo orden y longitud que `form`
@@ -213,21 +212,19 @@ export function computeStats(input: {
   liga: LigaRow[];
 }): StatsDTO {
   const { matches, preds, players, liga } = input;
-  const normalMatches = matches.filter((m) => !m.is_special);
-  const specialFinished = matches.filter((m) => m.is_special && isFinished(m));
   // Mismo orden que el menú de competiciones (La Liga, Champions)
-  const present = new Set(normalMatches.map((m) => m.competition));
+  const present = new Set(matches.map((m) => m.competition));
   const comps = [
     ...COMPETITIONS.map((c) => c.code as string).filter((c) => present.has(c)),
     ...[...present].filter((c) => !COMPETITIONS.some((d) => d.code === c)).sort(),
   ];
   const multi = comps.length > 1;
-  const rounds = buildRounds(normalMatches, multi);
+  const rounds = buildRounds(matches, multi);
   const roundOf = new Map(rounds.map((r) => [`${r.comp}|${r.matchday}`, r]));
   const rk = (m: MatchLite) => roundOf.get(`${m.competition}|${m.matchday}`)!.key;
   const roundByKey = new Map(rounds.map((r) => [r.key, r]));
 
-  const finished = normalMatches
+  const finished = matches
     .filter(isFinished)
     .sort((a, b) => new Date(a.utc_date).getTime() - new Date(b.utc_date).getTime() || a.id - b.id);
 
@@ -244,30 +241,6 @@ export function computeStats(input: {
     }
   }
 
-  const specialByPlayer = new Map(players.map((p) => [p.id, { hits: 0, played: 0, points: 0 }]));
-  for (const m of specialFinished) {
-    const result = resultOf(m.status, m.home_score, m.away_score);
-    for (const pl of players) {
-      const pred = predByMatch.get(m.id)?.get(pl.id);
-      if (!pred) continue;
-      const guess = plenoGuessByMatch.get(m.id)?.get(pl.id);
-      const points = pointsForPrediction({
-        result,
-        pick: pred,
-        isPleno: m.is_pleno === true,
-        isSpecial: true,
-        homeScore: m.home_score,
-        awayScore: m.away_score,
-        plenoHome: guess?.home ?? null,
-        plenoAway: guess?.away ?? null,
-      });
-      const current = specialByPlayer.get(pl.id)!;
-      current.played++;
-      current.points += points;
-      if (points > 0) current.hits++;
-    }
-  }
-
   const teams = new Map<string, TeamAcc>();
   const team = (name: string, crest: string | null): TeamAcc => {
     let t = teams.get(name);
@@ -276,14 +249,14 @@ export function computeStats(input: {
   };
   const cellOf = (t: TeamAcc, who: string): Cell =>
     (t.acc[who] ??= { total: rec(), home: rec(), away: rec() });
-  for (const m of normalMatches) {
+  for (const m of matches) {
     team(m.home_name, m.home_crest);
     team(m.away_name, m.away_crest);
   }
 
   const mdTotal = new Map<number, number>();
   const mdDone = new Map<number, number>();
-  for (const m of normalMatches) mdTotal.set(rk(m), (mdTotal.get(rk(m)) ?? 0) + 1);
+  for (const m of matches) mdTotal.set(rk(m), (mdTotal.get(rk(m)) ?? 0) + 1);
   for (const m of finished) mdDone.set(rk(m), (mdDone.get(rk(m)) ?? 0) + 1);
   const complete = (key: number) => mdTotal.get(key) === mdDone.get(key);
 
@@ -382,7 +355,6 @@ export function computeStats(input: {
         result: res,
         pick,
         isPleno: m.is_pleno === true,
-        isSpecial: m.is_special === true,
         homeScore: m.home_score,
         awayScore: m.away_score,
         plenoHome: g?.home ?? null,
@@ -551,7 +523,6 @@ export function computeStats(input: {
       jinx: jinxOf(p.id),
       pleno15: a.pleno15,
       byComp: a.comp,
-      special: specialByPlayer.get(p.id) ?? { hits: 0, played: 0, points: 0 },
       form: a.form.slice(-10),
       formInfo: a.formInfo.slice(-10),
       style: styleOf(a),

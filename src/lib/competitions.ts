@@ -43,5 +43,4 @@ export const STAGE_LABEL: Record<string, string> = {
   QUARTER_FINALS: 'Cuartos de final',
   SEMI_FINALS: 'Semifinales',
   FINAL: 'Final',
-  SPECIAL: 'Partido especial',
 };

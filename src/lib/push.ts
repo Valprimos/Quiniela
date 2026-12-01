@@ -65,7 +65,6 @@ export async function runReminders(dry = false): Promise<RunResult> {
     .from('matches')
     .select('id,competition,matchday,stage,utc_date,status,admin_locked')
     .eq('season', currentSeason())
-    .eq('is_special', false)
     .in('status', ['SCHEDULED', 'TIMED'])
     .gt('utc_date', new Date(now).toISOString())
     .lte('utc_date', new Date(now + 10 * 86400e3).toISOString());

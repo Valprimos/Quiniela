@@ -25,13 +25,12 @@ type PredRow = { player_id: string; match_id: number; pick: string; pleno_home: 
 // partidos pendientes en la base de datos y aun así la temporada no ha acabado.
 export async function isSeasonComplete(competition: string, season: number): Promise<boolean> {
   const supabase = db();
-  const base = () => supabase.from('matches').select('id').eq('competition', competition).eq('season', season).eq('is_special', false);
+  const base = () => supabase.from('matches').select('id').eq('competition', competition).eq('season', season);
   const { count, error } = await supabase
     .from('matches')
     .select('id', { count: 'exact', head: true })
     .eq('competition', competition)
-    .eq('season', season)
-    .eq('is_special', false);
+    .eq('season', season);
   if (error || !count) return false;
   const { data: pending, error: pendingError } = await base()
     .not('status', 'in', `(${DONE_STATUSES.join(',')})`)
@@ -55,7 +54,6 @@ export async function finalStandings(competition: string, season: number, groupI
       .select('id,status,home_score,away_score,is_pleno')
       .eq('competition', competition)
       .eq('season', season)
-      .eq('is_special', false)
       .order('id')
       .range(from, to);
     if (res.error) throw new Error(`partidos: ${res.error.message}`);
