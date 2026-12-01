@@ -41,7 +41,6 @@ create table matches (
   manual_override boolean not null default false, -- true = un admin lo corrigió a mano
   admin_locked boolean not null default false,     -- true = un admin lo bloqueó a mano
   is_pleno boolean not null default false,         -- el "pleno al 15" de la jornada (marcador exacto)
-  is_special boolean not null default false,       -- partido puntual fuera de las jornadas
   home_xg numeric(4,2),                            -- xG del local (índice de suerte); ver migration-8-xg.sql
   away_xg numeric(4,2),
   xg_source text,                                  -- 'sofascore' (scripts/import-xg.py), 'manual' o 'understat' (antiguo)
@@ -79,8 +78,8 @@ create table season_archive (
 );
 
 -- Puntos por jugador, competición y jornada: 1 punto por acierto en partidos normales.
--- Pleno al 15: 3 puntos solo por acertar marcador exacto. Partido especial: pronóstico
--- exacto obligatorio; 3 puntos por pleno y 1 si al menos acierta el signo.
+-- En el "pleno al 15" (is_pleno) la regla es distinta: 3 puntos si aciertas el marcador
+-- exacto, 0 si no, aunque hubieras acertado quién gana.
 create view player_points with (security_invoker = true) as
 select
   pr.player_id,
@@ -91,16 +90,6 @@ select
     case
       when m.is_pleno then
         case when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3 else 0 end
-      when m.is_special then
-        case
-          when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3
-          when pr.pick = case
-            when m.home_score > m.away_score then '1'
-            when m.home_score < m.away_score then '2'
-            else 'X'
-          end then 1
-          else 0
-        end
       else
         case
           when pr.pick = case
