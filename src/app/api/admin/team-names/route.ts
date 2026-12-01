@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const competition = req.nextUrl.searchParams.get('competition') === 'CL' ? 'CL' : 'PD';
   const supabase = db();
   const rows = await fetchAll<{ season: number; home_name: string; away_name: string }>((from, to) =>
-    supabase.from('matches').select('season,home_name,away_name').eq('competition', competition).eq('is_special', false).range(from, to)
+    supabase.from('matches').select('season,home_name,away_name').eq('competition', competition).range(from, to)
   );
 
   const byKey = new Map<string, { names: Set<string>; seasons: Set<number>; count: number }>();

@@ -11,7 +11,7 @@ import { COMPETITIONS, isCompetitionCode } from '@/lib/competitions';
 export const dynamic = 'force-dynamic';
 
 const COLS =
-  'id,competition,matchday,stage,utc_date,status,home_name,away_name,home_crest,away_crest,home_score,away_score,is_pleno,is_special';
+  'id,competition,matchday,stage,utc_date,status,home_name,away_name,home_crest,away_crest,home_score,away_score,is_pleno';
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -24,26 +24,15 @@ export async function GET(req: NextRequest) {
   const codes: string[] = combined ? COMPETITIONS.map((c) => c.code) : [competition];
 
   const supabase = db();
-  const normalMatches = await fetchAll<MatchLite>((from, to) =>
+  const matches = await fetchAll<MatchLite>((from, to) =>
     supabase
       .from('matches')
       .select(COLS)
       .in('competition', codes)
       .eq('season', currentSeason())
-      .eq('is_special', false)
       .order('id')
       .range(from, to)
   );
-  const specialMatches = await fetchAll<MatchLite>((from, to) =>
-    supabase
-      .from('matches')
-      .select(COLS)
-      .eq('season', currentSeason())
-      .eq('is_special', true)
-      .order('id')
-      .range(from, to)
-  );
-  const matches = [...normalMatches, ...specialMatches];
   // La foto de perfil es opcional: si aún no se ha ejecutado la migración, se piden los jugadores sin ella
   let withAvatar = await supabase.from('players').select('id,name,avatar_updated_at').eq('group_id', session.gid);
   if (withAvatar.error) withAvatar = (await supabase.from('players').select('id,name').eq('group_id', session.gid)) as typeof withAvatar;
@@ -102,7 +91,7 @@ export async function GET(req: NextRequest) {
       preds: groupPreds,
       players: playerRows,
       // La clasificación real solo tiene sentido dentro de una competición
-      liga: combined ? [] : buildLiga(matches.filter((m) => !m.is_special && m.matchday < 100)),
+      liga: combined ? [] : buildLiga(matches.filter((m) => m.matchday < 100)),
     }),
     luck: computeLuck({ matches, xg, preds: groupPreds, players: playerRows }),
   });

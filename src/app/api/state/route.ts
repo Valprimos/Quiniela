@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 const PENDING = ['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED', 'LIVE'];
 const COLS =
-  'id,competition,matchday,stage,utc_date,status,home_name,away_name,home_crest,away_crest,home_score,away_score,admin_locked,is_pleno,is_special';
+  'id,competition,matchday,stage,utc_date,status,home_name,away_name,home_crest,away_crest,home_score,away_score,admin_locked,is_pleno';
 
 type PredRow = { player_id: string; match_id: number; pick: string; pleno_home: number | null; pleno_away: number | null };
 
@@ -53,29 +53,31 @@ export async function GET(req: NextRequest) {
   const liga = buildLiga(allMatches.filter((m) => m.matchday < 100));
   const ligaBy = new Map(liga.map((r) => [r.team, r]));
 
-  // El evento especial va por separado: no es una jornada ni cambia la jornada de apertura.
-  const now = Date.now();
-  const groups = new Set<number>();
+  // Jornadas disponibles y jornada actual.
+  // Un partido aplazado y reprogramado para otro día no debe retener su jornada original:
+  // solo cuentan como "pendientes" los partidos que caen cerca de la fecha típica de su jornada.
+  const DAY = 86400e3;
+  const groups = new Map<number, { dates: number[]; pending: number[] }>();
   for (const m of allMatches) {
-    if (m.is_special) continue;
-    groups.add(m.matchday);
+    const g = groups.get(m.matchday) ?? { dates: [], pending: [] };
+    const t = new Date(m.utc_date).getTime();
+    g.dates.push(t);
+    if (PENDING.includes(m.status)) g.pending.push(t);
+    groups.set(m.matchday, g);
   }
-  const matchdays = [...groups].sort((a, b) => a - b);
-  const upcomingRounds = allMatches
-    .filter((m) => !m.is_special && PENDING.includes(m.status) &&
-      (LIVE_STATUSES.includes(m.status) || new Date(m.utc_date).getTime() >= now))
-    .map((m) => m.matchday);
-  // La jornada en curso sigue el orden de la competición. Un aplazado de la J23
-  // puede jugarse antes que partidos pendientes de la J15, pero no convierte la J23
-  // en la jornada actual que se muestra al entrar.
-  const nextRound = [...new Set(upcomingRounds)].sort((a, b) => a - b)[0];
-  const current = (nextRound != null && matchdays.includes(nextRound) ? nextRound : null)
-    ?? matchdays[matchdays.length - 1] ?? 1;
+  const openCount = (g: { dates: number[]; pending: number[] }) => {
+    const sorted = [...g.dates].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    return g.pending.filter((t) => Math.abs(t - median) <= 5 * DAY).length;
+  };
+  const matchdays = [...groups.keys()].sort((a, b) => a - b);
+  const current =
+    matchdays.find((md) => openCount(groups.get(md)!) > 0) ?? matchdays[matchdays.length - 1] ?? 1;
   const asked = Number(req.nextUrl.searchParams.get('matchday'));
   const matchday = matchdays.includes(asked) ? asked : current;
 
   const matchRows = allMatches
-    .filter((m) => !m.is_special && m.matchday === matchday)
+    .filter((m) => m.matchday === matchday)
     .sort((a, b) => new Date(a.utc_date).getTime() - new Date(b.utc_date).getTime() || a.id - b.id);
   const stageLabel = matchRows[0]?.stage ? STAGE_LABEL[matchRows[0].stage] ?? null : null;
 
@@ -139,8 +141,6 @@ export async function GET(req: NextRequest) {
 
   const pointByRound = new Map<string, { player_id: string; matchday: number; points: number }>();
   const combined = new Map<string, number>();
-  const byCompetition = new Map<string, number>();
-  const specialPoints = new Map<string, number>();
   const generalMaxPts = new Map<string, number>();
   const combinedMaxPts = new Map<string, number>();
   for (const p of scoredPredictions) {
@@ -151,21 +151,14 @@ export async function GET(req: NextRequest) {
       result: resultOf(m.status, m.home_score, m.away_score),
       pick: p.pick,
       isPleno: m.is_pleno === true,
-      isSpecial: m.is_special === true,
       homeScore: m.home_score,
       awayScore: m.away_score,
       plenoHome: p.pleno_home,
       plenoAway: p.pleno_away,
     });
     combined.set(p.player_id, (combined.get(p.player_id) ?? 0) + pts);
-    combinedMaxPts.set(p.player_id, (combinedMaxPts.get(p.player_id) ?? 0) + (m.is_pleno || (m.is_special && p.pleno_home != null && p.pleno_away != null) ? 3 : 1));
-    if (m.is_special) {
-      specialPoints.set(p.player_id, (specialPoints.get(p.player_id) ?? 0) + pts);
-    } else {
-      const compKey = `${p.player_id}|${m.competition}`;
-      byCompetition.set(compKey, (byCompetition.get(compKey) ?? 0) + pts);
-    }
-    if (!m.is_special && m.competition === competition) {
+    combinedMaxPts.set(p.player_id, (combinedMaxPts.get(p.player_id) ?? 0) + (m.is_pleno ? 3 : 1));
+    if (m.competition === competition) {
       const key = `${p.player_id}|${m.matchday}`;
       const previous = pointByRound.get(key);
       pointByRound.set(key, { player_id: p.player_id, matchday: m.matchday, points: (previous?.points ?? 0) + pts });
@@ -174,13 +167,7 @@ export async function GET(req: NextRequest) {
   }
   const finishedTotalCombined = finishedAllMatches.length;
 
-  const activeSpecialRows = allSeasonMatches.filter((m) =>
-    m.is_special && (
-      (['SCHEDULED', 'TIMED'].includes(m.status) && new Date(m.utc_date).getTime() > now) ||
-      LIVE_STATUSES.includes(m.status)
-    )
-  );
-  const ids = [...matchRows, ...activeSpecialRows].map((m) => m.id);
+  const ids = matchRows.map((m) => m.id);
   let preds: PredRow[] = [];
   if (ids.length) {
     const { data } = await supabase
@@ -191,6 +178,7 @@ export async function GET(req: NextRequest) {
   }
 
   const nameById = new Map(playerRows.map((p) => [p.id, p.name]));
+  const now = Date.now();
 
   const teamInfo = (name: string, crest: string | null) => {
     const r = ligaBy.get(name);
@@ -202,7 +190,7 @@ export async function GET(req: NextRequest) {
     };
   };
 
-  const makeMatchDTO = (m: MatchLite) => {
+  const matches = matchRows.map((m) => {
     const started = new Date(m.utc_date).getTime() <= now;
     const forMatch = preds.filter((p) => p.match_id === m.id);
     const live = liveResultOf(m.status, m.home_score, m.away_score);
@@ -221,7 +209,6 @@ export async function GET(req: NextRequest) {
       started,
       locked: isLocked(m.status, m.utc_date, m.admin_locked),
       isPleno: m.is_pleno === true,
-      isSpecial: m.is_special === true,
       myPick: mine?.pick ?? null,
       myPlenoGuess: mine?.pleno_home != null && mine?.pleno_away != null ? { home: mine.pleno_home, away: mine.pleno_away } : null,
       // Los pronósticos de los demás solo se ven cuando el partido ha empezado
@@ -235,9 +222,7 @@ export async function GET(req: NextRequest) {
           }))
         : [],
     };
-  };
-  const matches = matchRows.map(makeMatchDTO);
-  const specialMatch = activeSpecialRows.map(makeMatchDTO).sort((a, b) => a.utcDate.localeCompare(b.utcDate))[0] ?? null;
+  });
 
   // Cuántos partidos de la jornada están ahora mismo en juego.
   const jornadaHasLive = matches.some((m) => m.provisional);
@@ -267,7 +252,6 @@ export async function GET(req: NextRequest) {
         result: liveResultOf(m.status, m.home_score, m.away_score),
         pick: p.pick,
         isPleno: m.is_pleno === true,
-        isSpecial: m.is_special === true,
         homeScore: m.home_score,
         awayScore: m.away_score,
         plenoHome: p.pleno_home,
@@ -275,7 +259,7 @@ export async function GET(req: NextRequest) {
       });
       if (!pts) continue;
       addTo(liveCombinedPts, p.player_id, pts);
-      if (!m.is_special && m.competition === competition) {
+      if (m.competition === competition) {
         addTo(liveGeneralPts, p.player_id, pts);
         if (m.matchday === matchday) addTo(liveJornadaPts, p.player_id, pts);
       }
@@ -283,8 +267,8 @@ export async function GET(req: NextRequest) {
   }
   // Partidos en juego dentro del alcance de cada clasificación (para saber cuándo ofrecer la vista en directo)
   const liveCounts = {
-    jornada: liveAll.filter((m) => !m.is_special && m.competition === competition && m.matchday === matchday).length,
-    general: liveAll.filter((m) => !m.is_special && m.competition === competition).length,
+    jornada: liveAll.filter((m) => m.competition === competition && m.matchday === matchday).length,
+    general: liveAll.filter((m) => m.competition === competition).length,
     combinada: liveAll.length,
   };
 
@@ -339,11 +323,6 @@ export async function GET(req: NextRequest) {
         maxPts: maxPts.get(p.id) ?? 0,
         // puntos provisionales que sumaría si los partidos en juego acabaran como van ahora
         live: livePts.get(p.id) ?? 0,
-        breakdown: {
-          liga: byCompetition.get(`${p.id}|PD`) ?? 0,
-          champions: byCompetition.get(`${p.id}|CL`) ?? 0,
-          special: specialPoints.get(p.id) ?? 0,
-        },
       }))
       .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'es'));
 
@@ -357,11 +336,6 @@ export async function GET(req: NextRequest) {
       delta: 0,
       maxPts: combinedMaxPts.get(p.id) ?? 0,
       live: liveCombinedPts.get(p.id) ?? 0,
-      breakdown: {
-        liga: byCompetition.get(`${p.id}|PD`) ?? 0,
-        champions: byCompetition.get(`${p.id}|CL`) ?? 0,
-        special: specialPoints.get(p.id) ?? 0,
-      },
     }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'es'));
 
@@ -384,9 +358,8 @@ export async function GET(req: NextRequest) {
     currentMatchday: current,
     matchdays,
     matches,
-    specialMatch,
     finished: matches.filter((m) => m.result).length,
-    finishedTotal: allMatches.filter((m) => !m.is_special && isFinished(m)).length,
+    finishedTotal: allMatches.filter(isFinished).length,
     finishedTotalCombined,
     jornadaComplete: matches.length > 0 && matches.every((m) => m.result),
     jornadaLive: jornadaHasLive,

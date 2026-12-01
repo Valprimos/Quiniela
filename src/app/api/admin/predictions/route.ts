@@ -80,25 +80,23 @@ export async function POST(req: NextRequest) {
   if (!(await ownPlayer(playerId, session.gid))) return fail('Ese jugador no es de tu pandilla.', 404);
 
   const supabase = db();
-  const { data: match } = await supabase.from('matches').select('id,is_pleno,is_special').eq('id', matchId).maybeSingle();
+  const { data: match } = await supabase.from('matches').select('id,is_pleno').eq('id', matchId).maybeSingle();
   if (!match) return fail('Partido no encontrado.', 404);
 
   const hasScore = body?.plenoHome != null && body?.plenoAway != null;
   let pick: string;
   let plenoHome: number | null = null;
   let plenoAway: number | null = null;
-  if (match.is_pleno && !hasScore) {
+  if (match.is_pleno) {
     // Igual que cuando juega el propio jugador: en el pleno al 15 se da el marcador exacto
-    return fail('Este partido es el pleno al 15: pon un marcador exacto.');
-  }
-  if (hasScore && (match.is_pleno || match.is_special)) {
+    if (!hasScore) return fail('Este partido es el pleno al 15: pon un marcador exacto.');
     plenoHome = Number(body.plenoHome);
     plenoAway = Number(body.plenoAway);
     const bad = (n: number) => !Number.isInteger(n) || n < 0 || n > 20;
     if (bad(plenoHome) || bad(plenoAway)) return fail('El marcador no es válido.');
     pick = plenoHome > plenoAway ? '1' : plenoHome < plenoAway ? '2' : 'X';
   } else {
-    if (hasScore) return fail('Este partido no admite marcador exacto.');
+    if (hasScore) return fail('Este partido no es el pleno al 15.');
     if (!['1', 'X', '2'].includes(body?.pick)) return fail('Pronóstico no válido.');
     pick = body.pick;
   }

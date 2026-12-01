@@ -23,8 +23,7 @@ export async function POST(req: NextRequest) {
     .update({ admin_locked: locked })
     .eq('competition', competition)
     .eq('season', currentSeason())
-    .eq('matchday', matchday)
-    .eq('is_special', false);
+    .eq('matchday', matchday);
   if (error) return NextResponse.json({ error: 'No se pudo actualizar la jornada.' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -27,8 +27,7 @@ export async function POST(req: NextRequest) {
     .select('id,matchday,utc_date,status,is_pleno')
     .eq('competition', competition)
     .eq('season', currentSeason())
-    .eq('matchday', matchday)
-    .eq('is_special', false);
+    .eq('matchday', matchday);
   const rows = data ?? [];
   if (!rows.length) return fail('Esa jornada no tiene partidos.', 404);
   const ids = rows.map((m) => m.id);
