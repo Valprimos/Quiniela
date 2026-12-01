@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
   const supabase = db();
   const all = await fetchAll<MatchLite>((from, to) =>
-    supabase.from('matches').select(COLS).order('id').range(from, to)
+    supabase.from('matches').select(COLS).eq('is_special', false).order('id').range(from, to)
   );
 
   const a = normalizeTeamName(teamA);

@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   const { data } = await db()
     .from('matches')
-    .select('id,matchday,stage,utc_date,status,home_name,away_name,home_score,away_score,is_pleno,admin_locked,manual_override')
+    .select('id,matchday,stage,utc_date,status,home_name,away_name,home_score,away_score,is_pleno,is_special,admin_locked,manual_override')
     .eq('competition', competition)
     .eq('season', currentSeason())
     .order('matchday', { ascending: true })
@@ -35,8 +35,9 @@ export async function GET(req: NextRequest) {
   if (!days.length) return NextResponse.json({ rounds: [], matchday: null, matches: [] });
 
   const rounds = days.map((d) => {
-    const stage = byDay.get(d)![0].stage;
-    const label = d >= 100 ? (stage && STAGE_LABEL[stage]) || `Eliminatoria ${d - 99}` : `Jornada ${d}`;
+    const first = byDay.get(d)![0];
+    const stage = first.stage;
+    const label = first.is_special ? 'Partido especial' : d >= 100 ? (stage && STAGE_LABEL[stage]) || `Eliminatoria ${d - 99}` : `Jornada ${d}`;
     return { matchday: d, label };
   });
 

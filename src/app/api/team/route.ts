@@ -30,6 +30,7 @@ export async function GET(req: NextRequest) {
       .select(COLS)
       .eq('competition', competition)
       .eq('season', currentSeason())
+      .eq('is_special', false)
       .range(from, to)
   );
   // Se compara por nombre normalizado por si esta temporada trae el nombre escrito distinto

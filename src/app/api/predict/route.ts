@@ -39,14 +39,14 @@ export async function POST(req: NextRequest) {
   const supabase = db();
   const { data: match } = await supabase
     .from('matches')
-    .select('id,status,utc_date,admin_locked,is_pleno')
+    .select('id,status,utc_date,admin_locked,is_pleno,is_special')
     .eq('id', matchId)
     .maybeSingle();
   if (!match) return fail('Partido no encontrado.', 404);
   if (isLocked(match.status, match.utc_date, match.admin_locked)) {
     return fail('Este partido ya está cerrado.', 409);
   }
-  if (hasPlenoGuess && !match.is_pleno) return fail('Este partido no es el pleno al 15.');
+  if (hasPlenoGuess && !match.is_pleno && !match.is_special) return fail('Este partido no admite marcador exacto.');
   if (!hasPlenoGuess && match.is_pleno) return fail('Este partido es el pleno al 15: pon un marcador exacto.');
 
   // En el pleno al 15 el marcador exacto determina también el 1X2, para mantenerlo coherente.
@@ -57,7 +57,8 @@ export async function POST(req: NextRequest) {
       player_id: session.pid,
       match_id: matchId,
       pick: finalPick,
-      ...(hasPlenoGuess ? { pleno_home: plenoHome, pleno_away: plenoAway } : {}),
+      pleno_home: hasPlenoGuess ? plenoHome : null,
+      pleno_away: hasPlenoGuess ? plenoAway : null,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'player_id,match_id' }

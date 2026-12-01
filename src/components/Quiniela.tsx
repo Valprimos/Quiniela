@@ -47,11 +47,12 @@ type MatchDTO = {
   started: boolean;
   locked: boolean;
   isPleno: boolean;
+  isSpecial: boolean;
   myPick: Pick | null;
   myPlenoGuess: { home: number; away: number } | null;
   picks: { playerId: string; name: string; avatar: number | null; pick: Pick; plenoGuess: { home: number; away: number } | null }[];
 };
-type RankRow = { playerId: string; name: string; avatar: number | null; points: number; delta: number; maxPts: number; live: number };
+type RankRow = { playerId: string; name: string; avatar: number | null; points: number; delta: number; maxPts: number; live: number; breakdown: { liga: number; champions: number; special: number } };
 type CompetitionInfo = { code: string; name: string; short: string };
 type StateDTO = {
   me: { id: string; name: string; admin: boolean; superAdmin?: boolean; avatar: number | null; group: string };
@@ -63,6 +64,7 @@ type StateDTO = {
   currentMatchday: number;
   matchdays: number[];
   matches: MatchDTO[];
+  specialMatch: MatchDTO | null;
   finished: number;
   finishedTotal: number;
   finishedTotalCombined: number;
@@ -172,13 +174,16 @@ function ResultBadge({ m }: { m: MatchDTO }) {
   const final = m.status === 'FINISHED';
   const real = final ? m.result : m.provisional ? m.liveResult : null;
   if (real == null || m.myPick == null) return null;
-  const hit = m.myPick === real;
+  const specialPleno = m.isSpecial && m.myPlenoGuess != null;
+  const hit = specialPleno
+    ? final && m.myPlenoGuess!.home === m.homeScore && m.myPlenoGuess!.away === m.awayScore
+    : m.myPick === real;
   if (!final) {
     return (
-      <span className={`resultbadge live${hit ? ' hit' : ' miss'}`}>{hit ? 'Vas acertando' : 'Vas fallando'}</span>
+      <span className={`resultbadge live${hit ? ' hit' : ' miss'}`}>{specialPleno ? 'Pleno provisional' : hit ? 'Vas acertando' : 'Vas fallando'}</span>
     );
   }
-  return <span className={`resultbadge${hit ? ' hit' : ' miss'}`}>{hit ? 'Acertaste +1' : 'Fallaste'}</span>;
+  return <span className={`resultbadge${hit ? ' hit' : ' miss'}`}>{hit ? `Acertaste +${specialPleno ? 3 : 1}` : 'Fallaste'}</span>;
 }
 
 
@@ -274,6 +279,27 @@ function PlenoSlip({ m, onSave }: { m: MatchDTO; onSave: (home: number, away: nu
   );
 }
 
+function SpecialSlip({ m, onPick, onSave }: { m: MatchDTO; onPick: (m: MatchDTO, p: Pick) => void; onSave: (m: MatchDTO, home: number, away: number) => void }) {
+  const [mode, setMode] = useState<'sign' | 'score'>(m.myPlenoGuess ? 'score' : 'sign');
+  useEffect(() => setMode(m.myPlenoGuess ? 'score' : 'sign'), [m.myPlenoGuess?.home, m.myPlenoGuess?.away]);
+  return (
+    <div className="special-slip">
+      <div className="special-modes" role="group" aria-label="Tipo de pronóstico del partido especial">
+        <button type="button" className={mode === 'sign' ? 'active' : ''} onClick={() => {
+          if (m.myPlenoGuess && m.myPick) onPick(m, m.myPick);
+          setMode('sign');
+        }}>1X2 · 1 punto</button>
+        <button type="button" className={mode === 'score' ? 'active' : ''} onClick={() => setMode('score')}>Pleno · 3 puntos</button>
+      </div>
+      {mode === 'score' ? <PlenoSlip m={m} onSave={(h, a) => onSave(m, h, a)} /> : (
+        <div className="slip" role="group" aria-label={`Pronóstico 1X2: ${m.home.name} contra ${m.away.name}`}>
+          {PICKS.map((p) => <button key={p} type="button" className={`box${m.myPlenoGuess == null && m.myPick === p ? ' sel' : ''}`} disabled={m.locked} aria-pressed={m.myPlenoGuess == null && m.myPick === p} onClick={() => onPick(m, p)}>{p}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MatchRow({
   m,
   onPick,
@@ -295,6 +321,7 @@ function MatchRow({
       <div className="when">
         {m.provisional && <i className="livedot" aria-hidden="true" />}
         {whenLabel(m)}
+        {m.isSpecial && <span className="plenobadge special-badge">Partido especial · 1X2: +1 / pleno: +3</span>}
         {m.isPleno && <span className="plenobadge">Pleno al 15</span>}
         {!m.isPleno && <ResultBadge m={m} />}
       </div>
@@ -317,7 +344,9 @@ function MatchRow({
         />
       </div>
 
-      {m.isPleno ? (
+      {m.isSpecial ? (
+        <SpecialSlip m={m} onPick={onPick} onSave={onSavePleno} />
+      ) : m.isPleno ? (
         <PlenoSlip m={m} onSave={(h, a) => onSavePleno(m, h, a)} />
       ) : (
         <div className="slip" role="group" aria-label={`Pronóstico: ${m.home.name} contra ${m.away.name}`}>
@@ -413,6 +442,7 @@ const STAGE_SHORT: Record<string, string> = {
   'Cuartos de final': 'Cuartos',
   Semifinales: 'Semis',
   Final: 'Final',
+  'Partido especial': 'Especial',
 };
 
 // "Si acabara así": suma a cada jugador los puntos provisionales de los partidos en juego, reordena y calcula
@@ -441,10 +471,12 @@ function Ranking({
   live?: boolean; // vista "si acaban así": las filas ya traen los puntos provisionales sumados
 }) {
   const openProfile = useProfile();
+  const [breakdown, setBreakdown] = useState<RankRow | null>(null);
   let pos = 0;
   let prev: number | null = null;
   const topPoints = Math.max(1, ...rows.map((r) => r.points));
   return (
+    <>
     <ol className="rank">
       {rows.map((r, i) => {
         if (r.points !== prev) {
@@ -491,11 +523,27 @@ function Ranking({
             <span className="pctpts">
               {live && r.live > 0 ? <span className="livegain" title="Puntos provisionales de los partidos en juego">+{r.live}</span> : pct != null ? `${pct}%` : ''}
             </span>
-            <span className="pts">{r.points}</span>
+            <button type="button" className="pts pts-open" aria-label={`Desglose de puntos de ${r.name}`} onClick={() => setBreakdown(r)}>{r.points}</button>
           </li>
         );
       })}
     </ol>
+      {breakdown && (
+        <div className="points-backdrop" role="presentation" onClick={() => setBreakdown(null)}>
+          <section className="points-dialog" role="dialog" aria-modal="true" aria-label={`Desglose de puntos de ${breakdown.name}`} onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="dialog-close" aria-label="Cerrar desglose" onClick={() => setBreakdown(null)}>×</button>
+            <h2>{breakdown.name}</h2>
+            <p className="muted">Puntos acumulados esta temporada</p>
+            <dl className="points-breakdown">
+              <div><dt>La Liga</dt><dd>{breakdown.breakdown.liga}</dd></div>
+              <div><dt>Champions</dt><dd>{breakdown.breakdown.champions}</dd></div>
+              <div><dt>Partidos especiales</dt><dd>{breakdown.breakdown.special}</dd></div>
+              <div className="points-breakdown-total"><dt>Total combinada</dt><dd>{breakdown.breakdown.liga + breakdown.breakdown.champions + breakdown.breakdown.special}</dd></div>
+            </dl>
+          </section>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -555,6 +603,8 @@ export default function Quiniela() {
   const router = useRouter();
   const cache = useRef(new Map<string, StateDTO>());
   const [data, setData] = useState<StateDTO | null>(null);
+  const [showSpecial, setShowSpecial] = useState(false);
+  const specialPrompted = useRef<number | null>(null);
   const [statsVersion, setStatsVersion] = useState(0);
   // Vacío = automático: el servidor elige la competición con el partido más próximo
   const [competition, setCompetition] = useState('');
@@ -758,6 +808,18 @@ export default function Quiniela() {
     load(competition, md);
   }, [competition, md, load]);
 
+  useEffect(() => {
+    const special = data?.specialMatch;
+    if (!special) {
+      setShowSpecial(false);
+      return;
+    }
+    if (specialPrompted.current !== special.id) {
+      specialPrompted.current = special.id;
+      setShowSpecial(true);
+    }
+  }, [data?.specialMatch?.id]);
+
   // Refresco automático: cada 20 s si hay algo en juego, cada 5 min en una jornada ya cerrada y cada
   // minuto en el resto. Al volver a la pestaña se actualiza al momento (si los datos tienen más de 15 s).
   const anyLive = !!data?.jornadaLive || (data?.live?.combinada ?? 0) > 0;
@@ -789,8 +851,9 @@ export default function Quiniela() {
   // Pulsar la casilla ya marcada quita el pronóstico
   async function choose(m: MatchDTO, pick: Pick) {
     if (m.locked || !data) return;
-    const next: Pick | null = m.myPick === pick ? null : pick;
-    const updated = { ...data, matches: data.matches.map((x) => (x.id === m.id ? { ...x, myPick: next } : x)) };
+    const next: Pick | null = m.isSpecial && m.myPlenoGuess != null ? pick : m.myPick === pick ? null : pick;
+    const updatePick = (x: MatchDTO) => x.id === m.id ? { ...x, myPick: next, myPlenoGuess: null } : x;
+    const updated = { ...data, matches: data.matches.map(updatePick), specialMatch: data.specialMatch ? updatePick(data.specialMatch) : null };
     setData(updated);
     cache.current.set(keyOf(competition, md), updated);
     const res = await fetch('/api/predict', {
@@ -810,9 +873,13 @@ export default function Quiniela() {
 
   async function savePleno(m: MatchDTO, home: number, away: number) {
     if (m.locked || !data) return;
+    const derivedPick: Pick = home > away ? '1' : home < away ? '2' : 'X';
     const updated = {
       ...data,
-      matches: data.matches.map((x) => (x.id === m.id ? { ...x, myPlenoGuess: { home, away } } : x)),
+      matches: data.matches.map((x) => (x.id === m.id ? { ...x, myPlenoGuess: { home, away }, myPick: derivedPick } : x)),
+      specialMatch: data.specialMatch?.id === m.id
+        ? { ...data.specialMatch, myPlenoGuess: { home, away }, myPick: derivedPick }
+        : data.specialMatch,
     };
     setData(updated);
     cache.current.set(keyOf(competition, md), updated);
@@ -1305,6 +1372,22 @@ export default function Quiniela() {
           onClose={() => setShowSeason(false)}
           onChanged={season.refresh}
         />
+      )}
+
+      {showSpecial && data.specialMatch && (
+        <div className="special-backdrop" role="presentation">
+          <section className="special-dialog" role="dialog" aria-modal="true" aria-labelledby="special-dialog-title">
+            <button type="button" className="dialog-close" aria-label="Cerrar partido especial" onClick={() => setShowSpecial(false)}>×</button>
+            <p className="eyebrow">Copa del Rey · Partido especial</p>
+            <h2 id="special-dialog-title">Ávila – Getafe</h2>
+            <p className="special-dialog-date">Jueves 3 de diciembre · 19:00</p>
+            <p className="special-dialog-points">Pronostica 1X2 (1 punto) o el pleno exacto (3 puntos).</p>
+            <ul className="matches special-modal-match">
+              <MatchRow m={data.specialMatch} showNames={false} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} onOpenH2H={(a, b) => setH2h({ a, b })} />
+            </ul>
+            <button type="button" className="link special-close-link" onClick={() => setShowSpecial(false)}>Cerrar</button>
+          </section>
+        </div>
       )}
 
       {showTrophies && (

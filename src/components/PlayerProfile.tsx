@@ -216,6 +216,7 @@ export default function PlayerProfileModal({
               />
               <Tile label="Mejor racha" value={String(p.bestStreak)} sub={`ahora ${p.streak}`} />
               <Tile label="Jornadas ganadas" value={String(p.wins)} />
+              <Tile label="Partidos especiales" value={String(p.special.points)} sub={`${p.special.hits} aciertos · ${p.special.played} pronósticos`} />
               <Tile
                 label="Pleno al 15"
                 value={p.pleno15.n ? `${p.pleno15.h}/${p.pleno15.n}` : '–'}

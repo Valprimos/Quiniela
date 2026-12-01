@@ -17,6 +17,7 @@ async function isHot(competition: CompetitionCode): Promise<boolean> {
     .select('id', { count: 'exact', head: true })
     .eq('competition', competition)
     .eq('season', currentSeason())
+    .eq('is_special', false)
     .in('status', OPEN)
     .gte('utc_date', new Date(now - 4 * 3600e3).toISOString())
     .lte('utc_date', new Date(now + 20 * 60e3).toISOString());
@@ -88,9 +89,10 @@ async function syncOne(competition: CompetitionCode): Promise<number> {
   try {
     const { data: all } = await db()
       .from('matches')
-      .select('id,matchday,utc_date,status,is_pleno')
+      .select('id,matchday,utc_date,status,is_pleno,is_special')
       .eq('competition', competition)
       .eq('season', season)
+      .eq('is_special', false)
       .limit(1000);
     await reconcilePleno(db(), all ?? []);
   } catch (e) {

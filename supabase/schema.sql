@@ -41,6 +41,7 @@ create table matches (
   manual_override boolean not null default false, -- true = un admin lo corrigió a mano
   admin_locked boolean not null default false,     -- true = un admin lo bloqueó a mano
   is_pleno boolean not null default false,         -- el "pleno al 15" de la jornada (marcador exacto)
+  is_special boolean not null default false,       -- partido puntual fuera de las jornadas
   home_xg numeric(4,2),                            -- xG del local (índice de suerte); ver migration-8-xg.sql
   away_xg numeric(4,2),
   xg_source text,                                  -- 'sofascore' (scripts/import-xg.py), 'manual' o 'understat' (antiguo)
@@ -88,7 +89,7 @@ select
   m.matchday,
   sum(
     case
-      when m.is_pleno then
+      when m.is_pleno or (m.is_special and pr.pleno_home is not null and pr.pleno_away is not null) then
         case when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3 else 0 end
       else
         case

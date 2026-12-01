@@ -14,7 +14,8 @@ async function load(competition: string) {
     .from('matches')
     .select('id,matchday,stage,utc_date,status,home_name,away_name,is_pleno')
     .eq('competition', competition)
-    .eq('season', currentSeason());
+    .eq('season', currentSeason())
+    .eq('is_special', false);
   return data ?? [];
 }
 

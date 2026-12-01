@@ -13,10 +13,11 @@ export async function soonestCompetition(
 ): Promise<string> {
   const { data } = await supabase
     .from('matches')
-    .select('competition,utc_date')
+    .select('competition,utc_date,is_special')
     .eq('season', season)
     .in('competition', COMPETITIONS.map((c) => c.code))
     .in('status', PENDING)
+    .eq('is_special', false)
     // un partido en juego empezó hace menos de ~3 h; uno "pendiente" más antiguo es un aplazado
     .gte('utc_date', new Date(now - 3 * 3600e3).toISOString())
     .order('utc_date', { ascending: true })
