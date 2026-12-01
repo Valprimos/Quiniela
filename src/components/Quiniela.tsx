@@ -174,16 +174,14 @@ function ResultBadge({ m }: { m: MatchDTO }) {
   const final = m.status === 'FINISHED';
   const real = final ? m.result : m.provisional ? m.liveResult : null;
   if (real == null || m.myPick == null) return null;
-  const specialPleno = m.isSpecial && m.myPlenoGuess != null;
-  const hit = specialPleno
-    ? final && m.myPlenoGuess!.home === m.homeScore && m.myPlenoGuess!.away === m.awayScore
-    : m.myPick === real;
+  const specialExact = m.isSpecial && m.myPlenoGuess != null && m.myPlenoGuess.home === m.homeScore && m.myPlenoGuess.away === m.awayScore;
+  const hit = specialExact || m.myPick === real;
   if (!final) {
     return (
-      <span className={`resultbadge live${hit ? ' hit' : ' miss'}`}>{specialPleno ? 'Pleno provisional' : hit ? 'Vas acertando' : 'Vas fallando'}</span>
+      <span className={`resultbadge live${hit ? ' hit' : ' miss'}`}>{specialExact ? 'Pleno provisional · +3' : hit ? `Vas acertando${m.isSpecial ? ' · +1' : ''}` : 'Vas fallando'}</span>
     );
   }
-  return <span className={`resultbadge${hit ? ' hit' : ' miss'}`}>{hit ? `Acertaste +${specialPleno ? 3 : 1}` : 'Fallaste'}</span>;
+  return <span className={`resultbadge${hit ? ' hit' : ' miss'}`}>{hit ? `Acertaste +${specialExact ? 3 : 1}` : 'Fallaste'}</span>;
 }
 
 
@@ -236,11 +234,13 @@ function PlenoSlip({ m, onSave }: { m: MatchDTO; onSave: (home: number, away: nu
   if (m.result) {
     const played = m.myPlenoGuess != null;
     const hit = played && m.myPlenoGuess!.home === m.homeScore && m.myPlenoGuess!.away === m.awayScore;
+    const signHit = m.isSpecial && m.myPick === m.result;
+    const points = !played ? 0 : hit ? 3 : m.isSpecial && m.myPick === m.result ? 1 : 0;
     return (
-      <div className={`plenoslip plenoslip-done${played ? (hit ? ' pleno-hit' : ' pleno-miss') : ''}`}>
+      <div className={`plenoslip plenoslip-done${played ? (hit || signHit ? ' pleno-hit' : ' pleno-miss') : ''}`}>
         <span className="plenolabel">Tu marcador</span>
         <span className="plenoscore">{played ? `${m.myPlenoGuess!.home}-${m.myPlenoGuess!.away}` : 'Sin jugar'}</span>
-        {played && <span className="plenopts">{hit ? '+3' : '+0'}</span>}
+        {played && <span className="plenopts">+{points}</span>}
       </div>
     );
   }
@@ -279,23 +279,11 @@ function PlenoSlip({ m, onSave }: { m: MatchDTO; onSave: (home: number, away: nu
   );
 }
 
-function SpecialSlip({ m, onPick, onSave }: { m: MatchDTO; onPick: (m: MatchDTO, p: Pick) => void; onSave: (m: MatchDTO, home: number, away: number) => void }) {
-  const [mode, setMode] = useState<'sign' | 'score'>(m.myPlenoGuess ? 'score' : 'sign');
-  useEffect(() => setMode(m.myPlenoGuess ? 'score' : 'sign'), [m.myPlenoGuess?.home, m.myPlenoGuess?.away]);
+function SpecialSlip({ m, onSave }: { m: MatchDTO; onSave: (m: MatchDTO, home: number, away: number) => void }) {
   return (
     <div className="special-slip">
-      <div className="special-modes" role="group" aria-label="Tipo de pronóstico del partido especial">
-        <button type="button" className={mode === 'sign' ? 'active' : ''} onClick={() => {
-          if (m.myPlenoGuess && m.myPick) onPick(m, m.myPick);
-          setMode('sign');
-        }}>1X2 · 1 punto</button>
-        <button type="button" className={mode === 'score' ? 'active' : ''} onClick={() => setMode('score')}>Pleno · 3 puntos</button>
-      </div>
-      {mode === 'score' ? <PlenoSlip m={m} onSave={(h, a) => onSave(m, h, a)} /> : (
-        <div className="slip" role="group" aria-label={`Pronóstico 1X2: ${m.home.name} contra ${m.away.name}`}>
-          {PICKS.map((p) => <button key={p} type="button" className={`box${m.myPlenoGuess == null && m.myPick === p ? ' sel' : ''}`} disabled={m.locked} aria-pressed={m.myPlenoGuess == null && m.myPick === p} onClick={() => onPick(m, p)}>{p}</button>)}
-        </div>
-      )}
+      <span className="special-points-hint">Marcador exacto: hasta 3 puntos · signo correcto: 1</span>
+      <PlenoSlip m={m} onSave={(h, a) => onSave(m, h, a)} />
     </div>
   );
 }
@@ -345,7 +333,7 @@ function MatchRow({
       </div>
 
       {m.isSpecial ? (
-        <SpecialSlip m={m} onPick={onPick} onSave={onSavePleno} />
+        <SpecialSlip m={m} onSave={onSavePleno} />
       ) : m.isPleno ? (
         <PlenoSlip m={m} onSave={(h, a) => onSavePleno(m, h, a)} />
       ) : (
@@ -462,6 +450,7 @@ function Ranking({
   crown,
   roundLabel,
   live = false,
+  interactive = false,
 }: {
   rows: RankRow[];
   meId: string;
@@ -469,6 +458,7 @@ function Ranking({
   crown: boolean;
   roundLabel: string;
   live?: boolean; // vista "si acaban así": las filas ya traen los puntos provisionales sumados
+  interactive?: boolean;
 }) {
   const openProfile = useProfile();
   const [breakdown, setBreakdown] = useState<RankRow | null>(null);
@@ -523,7 +513,9 @@ function Ranking({
             <span className="pctpts">
               {live && r.live > 0 ? <span className="livegain" title="Puntos provisionales de los partidos en juego">+{r.live}</span> : pct != null ? `${pct}%` : ''}
             </span>
-            <button type="button" className="pts pts-open" aria-label={`Desglose de puntos de ${r.name}`} onClick={() => setBreakdown(r)}>{r.points}</button>
+            {interactive ? (
+              <button type="button" className="pts pts-open" aria-label={`Ver desglose combinado de ${r.name}`} onClick={() => setBreakdown(r)}>{r.points}</button>
+            ) : <span className="pts">{r.points}</span>}
           </li>
         );
       })}
@@ -532,14 +524,17 @@ function Ranking({
         <div className="points-backdrop" role="presentation" onClick={() => setBreakdown(null)}>
           <section className="points-dialog" role="dialog" aria-modal="true" aria-label={`Desglose de puntos de ${breakdown.name}`} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="dialog-close" aria-label="Cerrar desglose" onClick={() => setBreakdown(null)}>×</button>
-            <h2>{breakdown.name}</h2>
-            <p className="muted">Puntos acumulados esta temporada</p>
-            <dl className="points-breakdown">
-              <div><dt>La Liga</dt><dd>{breakdown.breakdown.liga}</dd></div>
-              <div><dt>Champions</dt><dd>{breakdown.breakdown.champions}</dd></div>
-              <div><dt>Partidos especiales</dt><dd>{breakdown.breakdown.special}</dd></div>
-              <div className="points-breakdown-total"><dt>Total combinada</dt><dd>{breakdown.breakdown.liga + breakdown.breakdown.champions + breakdown.breakdown.special}</dd></div>
-            </dl>
+            <div className="points-player">
+              <Avatar id={breakdown.playerId} name={breakdown.name} v={breakdown.avatar} size={56} />
+              <div><span className="eyebrow">Clasificación combinada</span><h2>{breakdown.name}</h2></div>
+            </div>
+            <p className="muted">Puntos de esta temporada</p>
+            <div className="points-cards">
+              <div className="points-card"><span>La Liga</span><b>{breakdown.breakdown.liga}</b></div>
+              <div className="points-card"><span>Champions</span><b>{breakdown.breakdown.champions}</b></div>
+              <div className="points-card"><span>Especiales</span><b>{breakdown.breakdown.special}</b></div>
+            </div>
+            <div className="points-total"><span>Total combinado</span><b>{breakdown.breakdown.liga + breakdown.breakdown.champions + breakdown.breakdown.special}</b></div>
           </section>
         </div>
       )}
@@ -603,8 +598,7 @@ export default function Quiniela() {
   const router = useRouter();
   const cache = useRef(new Map<string, StateDTO>());
   const [data, setData] = useState<StateDTO | null>(null);
-  const [showSpecial, setShowSpecial] = useState(false);
-  const specialPrompted = useRef<number | null>(null);
+  const [specialSelected, setSpecialSelected] = useState(false);
   const [statsVersion, setStatsVersion] = useState(0);
   // Vacío = automático: el servidor elige la competición con el partido más próximo
   const [competition, setCompetition] = useState('');
@@ -809,15 +803,7 @@ export default function Quiniela() {
   }, [competition, md, load]);
 
   useEffect(() => {
-    const special = data?.specialMatch;
-    if (!special) {
-      setShowSpecial(false);
-      return;
-    }
-    if (specialPrompted.current !== special.id) {
-      specialPrompted.current = special.id;
-      setShowSpecial(true);
-    }
+    if (!data?.specialMatch) setSpecialSelected(false);
   }, [data?.specialMatch?.id]);
 
   // Refresco automático: cada 20 s si hay algo en juego, cada 5 min en una jornada ya cerrada y cada
@@ -845,6 +831,7 @@ export default function Quiniela() {
     if (next === competition) return;
     setCompetition(next);
     setMd(null);
+    setSpecialSelected(false);
     setScope('jornada');
   }
 
@@ -1122,6 +1109,19 @@ export default function Quiniela() {
             </button>
           ))}
         </div>
+        {data.specialMatch && (
+          <button
+            type="button"
+            className={`special-menu${specialSelected ? ' active' : ''}`}
+            aria-pressed={specialSelected}
+            onClick={() => {
+              setSpecialSelected(true);
+              setTab('pronosticos');
+            }}
+          >
+            <span aria-hidden="true">⚽</span> Partido especial
+          </button>
+        )}
         <SeasonChip brief={season.brief} now={now} onOpen={() => setShowSeason(true)} />
       </div>
 
@@ -1173,6 +1173,7 @@ export default function Quiniela() {
         />
       )}
 
+      {(!specialSelected || tab !== 'pronosticos') && <>
       <section className="jornada" aria-label="Jornada">
         <button
           type="button"
@@ -1228,6 +1229,7 @@ export default function Quiniela() {
           </>
         )}
       </p>
+      </>}
 
       {error && (
         <p className="notice" role="alert">
@@ -1264,8 +1266,17 @@ export default function Quiniela() {
       <div className={`fadebox${loading ? ' loading' : ''}${showSk ? ' showsk' : ''}`}>
         {showSk && (tab === 'clasificacion' ? <RankingSkeleton /> : <MatchesSkeleton />)}
         <div role="tabpanel" id="panel-pronosticos" aria-labelledby="tab-pronosticos" className="tabpanel" tabIndex={0} hidden={tab !== 'pronosticos'}>
-        {tab === 'pronosticos' &&
-          (data.matches.length ? (
+        {tab === 'pronosticos' && (
+          specialSelected && data.specialMatch ? (
+            <section className="special-section" aria-labelledby="special-section-title">
+              <p className="eyebrow">Copa del Rey</p>
+              <h2 id="special-section-title">Partido especial</h2>
+              <p className="special-section-note">Pronostica el marcador exacto. Si no aciertas el pleno, el signo de ese marcador suma 1 punto.</p>
+              <ul className="matches special-section-match">
+                <MatchRow m={data.specialMatch} showNames={showNames} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} onOpenH2H={(a, b) => setH2h({ a, b })} />
+              </ul>
+            </section>
+          ) : data.matches.length ? (
             <>
               {open.length > 0 && (
                 <p className={`reminder${missing ? ' warn' : ''}`}>
@@ -1290,7 +1301,8 @@ export default function Quiniela() {
             </>
           ) : (
             <p className="muted empty">Aún no hay partidos cargados para esta jornada.</p>
-          ))}
+          )
+        )}
         </div>
 
         <div role="tabpanel" id="panel-clasificacion" aria-labelledby="tab-clasificacion" className="tabpanel" tabIndex={0} hidden={tab !== 'clasificacion'}>
@@ -1344,6 +1356,7 @@ export default function Quiniela() {
               crown={scope === 'jornada' && data.jornadaComplete && !showLive}
               roundLabel={roundLabel}
               live={showLive}
+              interactive={scope === 'combinada' && !showLive}
             />
             <div className="share">
               <button type="button" className="link" onClick={shareRanking}>
@@ -1372,22 +1385,6 @@ export default function Quiniela() {
           onClose={() => setShowSeason(false)}
           onChanged={season.refresh}
         />
-      )}
-
-      {showSpecial && data.specialMatch && (
-        <div className="special-backdrop" role="presentation">
-          <section className="special-dialog" role="dialog" aria-modal="true" aria-labelledby="special-dialog-title">
-            <button type="button" className="dialog-close" aria-label="Cerrar partido especial" onClick={() => setShowSpecial(false)}>×</button>
-            <p className="eyebrow">Copa del Rey · Partido especial</p>
-            <h2 id="special-dialog-title">Ávila – Getafe</h2>
-            <p className="special-dialog-date">Jueves 3 de diciembre · 19:00</p>
-            <p className="special-dialog-points">Pronostica 1X2 (1 punto) o el pleno exacto (3 puntos).</p>
-            <ul className="matches special-modal-match">
-              <MatchRow m={data.specialMatch} showNames={false} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} onOpenH2H={(a, b) => setH2h({ a, b })} />
-            </ul>
-            <button type="button" className="link special-close-link" onClick={() => setShowSpecial(false)}>Cerrar</button>
-          </section>
-        </div>
       )}
 
       {showTrophies && (

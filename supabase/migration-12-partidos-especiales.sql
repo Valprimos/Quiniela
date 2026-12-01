@@ -12,8 +12,18 @@ select
   m.matchday,
   sum(
     case
-      when m.is_pleno or (m.is_special and pr.pleno_home is not null and pr.pleno_away is not null) then
+      when m.is_pleno then
         case when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3 else 0 end
+      when m.is_special then
+        case
+          when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3
+          when pr.pick = case
+            when m.home_score > m.away_score then '1'
+            when m.home_score < m.away_score then '2'
+            else 'X'
+          end then 1
+          else 0
+        end
       else
         case
           when pr.pick = case

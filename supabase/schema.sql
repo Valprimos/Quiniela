@@ -79,8 +79,8 @@ create table season_archive (
 );
 
 -- Puntos por jugador, competición y jornada: 1 punto por acierto en partidos normales.
--- En el "pleno al 15" (is_pleno) la regla es distinta: 3 puntos si aciertas el marcador
--- exacto, 0 si no, aunque hubieras acertado quién gana.
+-- Pleno al 15: 3 puntos solo por acertar marcador exacto. Partido especial: pronóstico
+-- exacto obligatorio; 3 puntos por pleno y 1 si al menos acierta el signo.
 create view player_points with (security_invoker = true) as
 select
   pr.player_id,
@@ -89,8 +89,18 @@ select
   m.matchday,
   sum(
     case
-      when m.is_pleno or (m.is_special and pr.pleno_home is not null and pr.pleno_away is not null) then
+      when m.is_pleno then
         case when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3 else 0 end
+      when m.is_special then
+        case
+          when pr.pleno_home = m.home_score and pr.pleno_away = m.away_score then 3
+          when pr.pick = case
+            when m.home_score > m.away_score then '1'
+            when m.home_score < m.away_score then '2'
+            else 'X'
+          end then 1
+          else 0
+        end
       else
         case
           when pr.pick = case

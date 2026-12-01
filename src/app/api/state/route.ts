@@ -61,14 +61,15 @@ export async function GET(req: NextRequest) {
     groups.add(m.matchday);
   }
   const matchdays = [...groups].sort((a, b) => a - b);
-  const upcoming = allMatches
+  const upcomingRounds = allMatches
     .filter((m) => !m.is_special && PENDING.includes(m.status) &&
       (LIVE_STATUSES.includes(m.status) || new Date(m.utc_date).getTime() >= now))
-    .sort((a, b) => {
-      const liveDiff = Number(LIVE_STATUSES.includes(b.status)) - Number(LIVE_STATUSES.includes(a.status));
-      return liveDiff || new Date(a.utc_date).getTime() - new Date(b.utc_date).getTime();
-    })[0];
-  const current = (upcoming && matchdays.includes(upcoming.matchday) ? upcoming.matchday : null)
+    .map((m) => m.matchday);
+  // La jornada en curso sigue el orden de la competición. Un aplazado de la J23
+  // puede jugarse antes que partidos pendientes de la J15, pero no convierte la J23
+  // en la jornada actual que se muestra al entrar.
+  const nextRound = [...new Set(upcomingRounds)].sort((a, b) => a - b)[0];
+  const current = (nextRound != null && matchdays.includes(nextRound) ? nextRound : null)
     ?? matchdays[matchdays.length - 1] ?? 1;
   const asked = Number(req.nextUrl.searchParams.get('matchday'));
   const matchday = matchdays.includes(asked) ? asked : current;
@@ -174,7 +175,10 @@ export async function GET(req: NextRequest) {
   const finishedTotalCombined = finishedAllMatches.length;
 
   const activeSpecialRows = allSeasonMatches.filter((m) =>
-    m.is_special && PENDING.includes(m.status) && new Date(m.utc_date).getTime() > now
+    m.is_special && (
+      (['SCHEDULED', 'TIMED'].includes(m.status) && new Date(m.utc_date).getTime() > now) ||
+      LIVE_STATUSES.includes(m.status)
+    )
   );
   const ids = [...matchRows, ...activeSpecialRows].map((m) => m.id);
   let preds: PredRow[] = [];

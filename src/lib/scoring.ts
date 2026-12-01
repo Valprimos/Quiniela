@@ -27,8 +27,12 @@ export function pointsForPrediction(input: {
 }): number {
   const { result, pick, isPleno, isSpecial, homeScore, awayScore, plenoHome, plenoAway } = input;
   if (result == null) return 0;
-  if (isPleno || (isSpecial && plenoHome != null && plenoAway != null)) {
+  if (isPleno) {
     return plenoHome === homeScore && plenoAway === awayScore ? 3 : 0;
+  }
+  if (isSpecial) {
+    if (plenoHome === homeScore && plenoAway === awayScore) return 3;
+    return pick === result ? 1 : 0;
   }
   return pick === result ? 1 : 0;
 }
