@@ -189,8 +189,15 @@ export async function GET(req: NextRequest) {
   // que se está viendo. Pasa con los partidos adelantados o aplazados: su jornada es otra (p. ej. la 23 en
   // diciembre), así que la jornada actual no los incluye aunque se jueguen dentro de dos días.
   const shownIds = new Set(matchRows.map((m) => m.id));
+  // Si el mismo cruce (mismos equipos, mismo día) ya sale como partido especial, no se repite aquí aunque
+  // exista otra fila suya con otra competición.
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const pairOf = (m: MatchLite) => `${norm(m.home_name)}|${norm(m.away_name)}`;
+  const specialPairs = specialRows.map((m) => ({ pair: pairOf(m), t: new Date(m.utc_date).getTime() }));
+  const duplicatesSpecial = (m: MatchLite) =>
+    specialPairs.some((sp) => sp.pair === pairOf(m) && Math.abs(sp.t - new Date(m.utc_date).getTime()) < 24 * 3600e3);
   const upcomingRows = allSeasonMatches
-    .filter((m) => m.competition !== SPECIAL_COMPETITION && PENDING.includes(m.status) && !shownIds.has(m.id))
+    .filter((m) => m.competition !== SPECIAL_COMPETITION && PENDING.includes(m.status) && !shownIds.has(m.id) && !duplicatesSpecial(m))
     .filter((m) => {
       const t = new Date(m.utc_date).getTime();
       return t >= nowTs - 3 * 3600e3 && t <= nowTs + 72 * 3600e3;
