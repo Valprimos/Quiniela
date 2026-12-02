@@ -1,0 +1,18 @@
+PARTIDO ESPECIAL + PRÓXIMOS PARTIDOS
+====================================
+
+Pasos para ponerlo en marcha
+1. Supabase > SQL Editor: ejecutar supabase/migration-12-partidos-especiales.sql
+   (crea el Real Ávila - Getafe del jueves 3 de diciembre, 19:00; usa el nombre y el escudo del Getafe que ya hay en la web).
+2. Subir el código y desplegar (incluye public/crests/real-avila.png).
+3. Cuando acabe el partido: Panel de admin > Partidos especiales > poner el resultado a los 90 minutos.
+   Los siguientes partidos especiales se crean en esa misma pantalla, sin SQL.
+
+Reglas
+- Cada jugador elige UNA jugada: 1X2 = 1 punto, o marcador exacto = 3 puntos (si falla, 0; con marcador no hay 1X2).
+- Suma solo en la clasificación combinada. No toca La Liga, la Champions, el pleno al 15 ni las estadísticas.
+- La ventanita sale al abrir la app mientras el partido no haya acabado (una vez por sesión).
+  En Pronósticos la tarjeta se queda hasta 48 h después de empezar; si se borra el partido, desaparece todo.
+- Al pulsar los puntos de alguien en la clasificación combinada se despliega: La Liga, Champions y partidos especiales.
+- "Próximos partidos": lo que se juega en las próximas 72 h y no está en la jornada que se ve (adelantados/aplazados,
+  como los de la jornada 23). Salen arriba de Pronósticos con su jornada y se pueden pronosticar ahí mismo.

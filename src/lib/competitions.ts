@@ -14,6 +14,14 @@ export const COMPETITIONS: CompetitionDef[] = [
   { code: 'CL', apiCode: 'CL', name: 'Champions League', short: 'Champions', logo: '/logos/champions.png', knockout: true },
 ];
 
+// Partidos especiales (p. ej. un cruce de Copa). No es una competición con jornadas: no se sincroniza
+// con football-data.org, no tiene pestaña propia y sus partidos los crea a mano un administrador general.
+// Sus puntos solo suman en la clasificación combinada (y se desglosan ahí).
+export const SPECIAL_COMPETITION = 'ESP';
+export const SPECIAL_NAME = 'Partidos especiales';
+// Un partido especial sigue visible en Pronósticos hasta 48 h después de empezar (para ver el resultado y los puntos)
+export const SPECIAL_SHOW_AFTER_MS = 48 * 3600e3;
+
 export function competitionDef(code: string): CompetitionDef {
   return COMPETITIONS.find((c) => c.code === code) ?? COMPETITIONS[0];
 }
