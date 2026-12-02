@@ -88,7 +88,7 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
       {error && <p className="notice">{error}</p>}
       {msg && <p className="okmsg">{msg}</p>}
       <p className="hint" style={{ marginTop: 0 }}>
-        Un partido especial sale en una ventanita al entrar en la app y en Pronósticos hasta 48 h después de empezar. Cada jugador elige 1X2
+        Un partido especial sale arriba de Pronósticos hasta 48 h después de empezar. Cada jugador elige 1X2
         (1 punto) o marcador exacto (3 puntos). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
       </p>
 

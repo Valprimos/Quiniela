@@ -23,7 +23,6 @@ import AdminPanel from './AdminPanel';
 import SeasonPicks from './SeasonPicks';
 import SeasonChip, { useSeasonBrief } from './SeasonChip';
 import PinInput from './PinInput';
-import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 
 type Pick = '1' | 'X' | '2';
 const TABS = [
@@ -458,12 +457,10 @@ function SpecialCard({
   m,
   onPick,
   onSavePleno,
-  onClose,
 }: {
   m: MatchDTO;
   onPick: (m: MatchDTO, p: Pick) => void;
   onSavePleno: (m: MatchDTO, home: number, away: number) => void;
-  onClose?: () => void; // si viene, la tarjeta está en la ventanita de entrada
 }) {
   const openProfile = useProfile();
   const [home, setHome] = useState(m.myPlenoGuess?.home?.toString() ?? '');
@@ -494,21 +491,12 @@ function SpecialCard({
   });
 
   return (
-    <section className={`special${onClose ? ' special-pop' : ''}`} aria-label={`Partido especial: ${m.home.name} contra ${m.away.name}`}>
+    <section className="special" aria-label={`Partido especial: ${m.home.name} contra ${m.away.name}`}>
       <div className="sp-top">
         <span className="sp-badge">Partido especial</span>
-        {onClose ? (
-          <button type="button" className="link" onClick={onClose}>
-            Cerrar
-          </button>
-        ) : (
-          <span className="sp-when">{whenLabel(m)}</span>
-        )}
+        <span className="sp-when">{whenLabel(m)}</span>
       </div>
-      <p className="sp-label">
-        {m.label}
-        {onClose ? ` · ${whenLabel(m)}` : ''}
-      </p>
+      <p className="sp-label">{m.label}</p>
 
       <div className="sp-teams">
         <div className="sp-team">
@@ -570,7 +558,7 @@ function SpecialCard({
               <span>Marcador exacto</span>
               <b className="sp-pts">3 puntos</b>
             </div>
-            <div className="plenoinputs">
+            <div className="plenoinputs sp-inputs">
               <input
                 type="number"
                 inputMode="numeric"
@@ -619,33 +607,6 @@ function SpecialCard({
         </ul>
       )}
     </section>
-  );
-}
-
-// Ventanita al entrar en la app mientras haya un partido especial por jugar
-function SpecialPopup({
-  m,
-  onClose,
-  onPick,
-  onSavePleno,
-}: {
-  m: MatchDTO;
-  onClose: () => void;
-  onPick: (m: MatchDTO, p: Pick) => void;
-  onSavePleno: (m: MatchDTO, home: number, away: number) => void;
-}) {
-  useBodyScrollLock();
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal specialpop" role="dialog" aria-modal="true" aria-label="Partido especial" onClick={(e) => e.stopPropagation()}>
-        <SpecialCard m={m} onPick={onPick} onSavePleno={onSavePleno} onClose={onClose} />
-      </div>
-    </div>
   );
 }
 
@@ -945,21 +906,6 @@ export default function Quiniela() {
   const openTeamModal = (name: string, crest: string | null) => setTeamStack([{ name, crest }]);
   const [h2h, setH2h] = useState<{ a: Team; b: Team } | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
-  // Ventanita del partido especial: se decide una sola vez al abrir la app y no vuelve a salir en esa sesión
-  const [popupId, setPopupId] = useState<number | null>(null);
-  const popupDecided = useRef(false);
-  useEffect(() => {
-    if (!data || popupDecided.current) return;
-    popupDecided.current = true;
-    const next = (data.specials ?? []).find((x) => !x.result);
-    if (!next) return;
-    try {
-      const key = `quiniela:especial:${next.id}`;
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
-    } catch {}
-    setPopupId(next.id);
-  }, [data]);
   // Qué jornada se está mostrando de verdad (para saber cuándo poner el esqueleto al cambiar de jornada)
   const [shownKey, setShownKey] = useState('');
   const cacheAt = useRef(new Map<string, number>());
@@ -1206,7 +1152,6 @@ export default function Quiniela() {
   const seasonLabel = `${String(data.season).slice(2)}/${String(data.season + 1).slice(2)}`;
   const myPoints = data.rankingJornada.find((r) => r.playerId === data.me.id)?.points ?? 0;
 
-  const popupSpecial = popupId != null ? (data.specials ?? []).find((x) => x.id === popupId && !x.result) ?? null : null;
   const open = data.matches.filter((m) => !m.locked);
   const missing = open.filter((m) => !m.myPick).length;
   const nextClose = open.length
@@ -1630,10 +1575,6 @@ export default function Quiniela() {
         )}
         </div>
       </div>
-
-      {popupSpecial && (
-        <SpecialPopup m={popupSpecial} onClose={() => setPopupId(null)} onPick={choose} onSavePleno={savePleno} />
-      )}
 
       {showSeason && (
         <SeasonPicks

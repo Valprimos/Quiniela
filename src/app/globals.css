@@ -1198,8 +1198,6 @@ select {
 
 /* ===== Partido especial, próximos partidos y desglose de puntos ===== */
 .special { border: 1.5px solid var(--foco); border-radius: 12px; background: var(--panel); padding: 14px; margin: 12px 0 16px; }
-.special-pop { margin: 0; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
-.modal.specialpop { padding: 0; border: 0; background: transparent; max-width: 400px; }
 .sp-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sp-badge { background: var(--foco); color: #1a1500; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }
 .sp-when { font-size: 13px; color: var(--muted); }
@@ -1222,6 +1220,10 @@ select {
 .sp-done.hit { border: 1px solid var(--ok); } .sp-done.hit .sp-ptsout { color: var(--ok); }
 .sp-done.miss { border: 1px solid var(--line); } .sp-done.miss .sp-ptsout { color: var(--ko); }
 .special .minis { margin-top: 12px; }
+/* Casillas del marcador exacto: bien grandes para teclear a gusto */
+.sp-inputs { gap: 14px; }
+.sp-inputs .plenoinput { width: 84px; height: 72px; font-size: 38px; border-radius: 10px; }
+.sp-inputs .plenodash { font-size: 28px; }
 
 .upcoming { margin: 12px 0 4px; }
 .uphead { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--muted); }
