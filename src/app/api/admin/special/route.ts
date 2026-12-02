@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireSuperAdmin } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
-import { SPECIAL_COMPETITION } from '@/lib/competitions';
+import { COMPETITIONS, SPECIAL_COMPETITION } from '@/lib/competitions';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,15 +30,36 @@ const cleanCrest = (v: unknown): string | null => {
 export async function GET() {
   const session = await requireSuperAdmin();
   if (session instanceof NextResponse) return session;
-  const { data, error } = await db()
-    .from('matches')
-    .select('id,stage,utc_date,status,home_name,away_name,home_score,away_score')
-    .eq('competition', SPECIAL_COMPETITION)
-    .eq('season', currentSeason())
-    .order('utc_date', { ascending: false })
-    .limit(50);
-  if (error) return fail('No se pudieron leer los partidos especiales.', 500);
-  return NextResponse.json({ matches: data ?? [] });
+  const supabase = db();
+  const season = currentSeason();
+  const [list, saved] = await Promise.all([
+    supabase
+      .from('matches')
+      .select('id,stage,utc_date,status,home_name,away_name,home_score,away_score')
+      .eq('competition', SPECIAL_COMPETITION)
+      .eq('season', season)
+      .order('utc_date', { ascending: false })
+      .limit(50),
+    supabase
+      .from('matches')
+      .select('home_name,home_crest,away_name,away_crest')
+      .in('competition', [...COMPETITIONS.map((c) => c.code), SPECIAL_COMPETITION])
+      .eq('season', season)
+      .limit(1000),
+  ]);
+  if (list.error) return fail('No se pudieron leer los partidos especiales.', 500);
+
+  // Equipos que ya hay guardados (con su escudo) para elegirlos con un toque al crear un partido
+  const crests = new Map<string, string | null>();
+  const add = (name: string, crest: string | null) => {
+    if (!crests.has(name) || (!crests.get(name) && crest)) crests.set(name, crest);
+  };
+  for (const m of saved.data ?? []) {
+    add(m.home_name as string, (m.home_crest as string | null) ?? null);
+    add(m.away_name as string, (m.away_crest as string | null) ?? null);
+  }
+  const teams = [...crests].map(([name, crest]) => ({ name, crest })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return NextResponse.json({ matches: list.data ?? [], teams });
 }
 
 export async function POST(req: NextRequest) {

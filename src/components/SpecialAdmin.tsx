@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type Special = {
   id: number;
@@ -12,8 +12,12 @@ type Special = {
   home_score: number | null;
   away_score: number | null;
 };
+type Team = { name: string; crest: string | null };
 
 const when = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const COMPETITIONS = ['Copa del Rey', 'Supercopa de España', 'Amistoso'];
+const COPA_ROUNDS = ['Primera ronda', 'Segunda ronda', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semifinal', 'Final'];
+const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 async function call(url: string, method: string, body: unknown): Promise<{ ok: boolean; error?: string }> {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -21,19 +25,77 @@ async function call(url: string, method: string, body: unknown): Promise<{ ok: b
   return { ok: res.ok, error: json.error };
 }
 
+function Crest({ src }: { src: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="" /> : <span className="sa-nocrest" />;
+}
+
+// Elegir un equipo con un toque: lista de los ya guardados (con su escudo), buscador y, si no está, "equipo nuevo"
+function TeamPicker({ title, teams, value, onChange }: { title: string; teams: Team[]; value: Team | null; onChange: (t: Team | null) => void }) {
+  const [q, setQ] = useState('');
+  const [crestUrl, setCrestUrl] = useState('');
+  const found = useMemo(() => {
+    const n = norm(q);
+    return teams.filter((t) => !n || norm(t.name).includes(n));
+  }, [teams, q]);
+  const exact = teams.some((t) => norm(t.name) === norm(q));
+
+  if (value) {
+    return (
+      <div className="sa-team">
+        <b>{title}</b>
+        <div className="sa-picked">
+          <Crest src={value.crest} />
+          <span>{value.name}</span>
+          <button type="button" className="seg-btn" onClick={() => { onChange(null); setQ(''); setCrestUrl(''); }}>
+            Cambiar
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="sa-team">
+      <b>{title}</b>
+      <input placeholder="Busca un equipo…" value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Buscar equipo ${title.toLowerCase()}`} />
+      <div className="sa-list" role="listbox" aria-label={`Equipos guardados (${title.toLowerCase()})`}>
+        {found.map((t) => (
+          <button key={t.name} type="button" className="sa-opt" onClick={() => onChange(t)}>
+            <Crest src={t.crest} />
+            <span>{t.name}</span>
+          </button>
+        ))}
+        {found.length === 0 && <p className="muted" style={{ margin: 4 }}>No hay ninguno con ese nombre.</p>}
+      </div>
+      {q.trim() && !exact && (
+        <>
+          <input placeholder="Escudo del equipo nuevo (opcional, URL)" value={crestUrl} onChange={(e) => setCrestUrl(e.target.value)} aria-label="Escudo del equipo nuevo" />
+          <button type="button" className="sa-opt new" onClick={() => onChange({ name: q.trim(), crest: crestUrl.trim() || null })}>
+            ＋ Usar «{q.trim()}» como equipo nuevo
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 // Partidos especiales: crear el partido, meter el resultado (a los 90 minutos) o quitarlo.
 export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
   const [matches, setMatches] = useState<Special[] | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ home: '', away: '', label: 'Copa del Rey', when: '', homeCrest: '', awayCrest: '' });
+  const [home, setHome] = useState<Team | null>(null);
+  const [away, setAway] = useState<Team | null>(null);
+  const [label, setLabel] = useState('Copa del Rey · ');
+  const [date, setDate] = useState('');
   const [score, setScore] = useState<Record<number, { h: string; a: string }>>({});
 
   const load = useCallback(() => {
     fetch('/api/admin/special', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((j) => (j.error ? setError(j.error) : (setError(null), setMatches(j.matches))))
+      .then((j) => (j.error ? setError(j.error) : (setError(null), setMatches(j.matches), setTeams(j.teams ?? []))))
       .catch(() => setError('No se pudieron cargar los partidos especiales.'));
   }, []);
   useEffect(load, [load]);
@@ -48,16 +110,22 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
   }
 
   async function create() {
+    if (!home || !away) return;
     setBusy(true);
     const r = await call('/api/admin/special', 'POST', {
-      home: form.home,
-      away: form.away,
-      label: form.label,
-      utcDate: form.when ? new Date(form.when).toISOString() : '',
-      homeCrest: form.homeCrest,
-      awayCrest: form.awayCrest,
+      home: home.name,
+      away: away.name,
+      homeCrest: home.crest ?? '',
+      awayCrest: away.crest ?? '',
+      label: label.replace(/[\s·]+$/, ''),
+      utcDate: date ? new Date(date).toISOString() : '',
     });
-    if (r.ok) setForm({ home: '', away: '', label: 'Copa del Rey', when: '', homeCrest: '', awayCrest: '' });
+    if (r.ok) {
+      setHome(null);
+      setAway(null);
+      setDate('');
+      setLabel('Copa del Rey · ');
+    }
     await done(r, 'Partido especial creado.');
   }
 
@@ -81,29 +149,53 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
     await done(await call('/api/admin/special', 'DELETE', { id: m.id }), 'Partido quitado.');
   }
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const isCopa = label.startsWith('Copa del Rey');
+  const ready = !!home && !!away && !!date && home.name !== away.name;
 
   return (
     <div>
       {error && <p className="notice">{error}</p>}
       {msg && <p className="okmsg">{msg}</p>}
       <p className="hint" style={{ marginTop: 0 }}>
-        Un partido especial sale arriba de Pronósticos hasta 48 h después de empezar. Cada jugador elige 1X2
-        (1 punto) o marcador exacto (3 puntos). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
+        Un partido especial sale arriba de Pronósticos hasta 48 h después de empezar. Cada jugador elige 1X2 (1 punto) o marcador exacto
+        (3 puntos). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
       </p>
 
       <h3 className="sh small">Nuevo partido</h3>
-      <div className="xg-list" style={{ display: 'grid', gap: 8 }}>
-        <input placeholder="Local (ej. Real Ávila)" value={form.home} onChange={set('home')} aria-label="Equipo local" />
-        <input placeholder="Visitante (ej. Getafe)" value={form.away} onChange={set('away')} aria-label="Equipo visitante" />
-        <input placeholder="Competición y ronda" value={form.label} onChange={set('label')} aria-label="Competición y ronda" />
-        <input type="datetime-local" value={form.when} onChange={set('when')} aria-label="Fecha y hora (hora de tu móvil)" />
-        <input placeholder="Escudo local (opcional, URL o /ruta)" value={form.homeCrest} onChange={set('homeCrest')} aria-label="Escudo del local" />
-        <input placeholder="Escudo visitante (opcional)" value={form.awayCrest} onChange={set('awayCrest')} aria-label="Escudo del visitante" />
-        <p className="hint" style={{ margin: 0 }}>Si el equipo ya está en La Liga o la Champions, su escudo se pone solo.</p>
-        <button type="button" className="seg-btn" onClick={create} disabled={busy || !form.home.trim() || !form.away.trim() || !form.when}>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <TeamPicker title="Local" teams={teams} value={home} onChange={setHome} />
+        <TeamPicker title="Visitante" teams={teams} value={away} onChange={setAway} />
+
+        <div className="sa-team">
+          <b>Competición</b>
+          <div className="sa-chips" role="group" aria-label="Competición">
+            {COMPETITIONS.map((c) => (
+              <button key={c} type="button" className="seg-btn" aria-pressed={label.startsWith(c)} onClick={() => setLabel(`${c} · `)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          {isCopa && (
+            <div className="sa-chips" role="group" aria-label="Ronda">
+              {COPA_ROUNDS.map((r) => (
+                <button key={r} type="button" className="seg-btn" aria-pressed={label === `Copa del Rey · ${r}`} onClick={() => setLabel(`Copa del Rey · ${r}`)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+          <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Competición y ronda (se puede editar)" />
+        </div>
+
+        <label className="hint" style={{ display: 'grid', gap: 4, margin: 0 }}>
+          Día y hora (la de tu móvil)
+          <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+
+        <button type="button" className="seg-btn" onClick={create} disabled={busy || !ready}>
           {busy ? 'Guardando…' : 'Crear partido'}
         </button>
+        {home && away && home.name === away.name && <p className="notice">Local y visitante son el mismo equipo.</p>}
       </div>
 
       <h3 className="sh small">Partidos de esta temporada</h3>

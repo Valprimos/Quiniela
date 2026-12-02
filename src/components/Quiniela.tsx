@@ -496,7 +496,17 @@ function SpecialCard({
         <span className="sp-badge">Partido especial</span>
         <span className="sp-when">{whenLabel(m)}</span>
       </div>
-      <p className="sp-label">{m.label}</p>
+      <p className="sp-label">
+        {/copa del rey/i.test(m.label) && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="sp-comp sp-comp-dark" src="/logos/copa-del-rey-oscuro.png" alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="sp-comp sp-comp-light" src="/logos/copa-del-rey.png" alt="" />
+          </>
+        )}
+        <span>{m.label}</span>
+      </p>
 
       <div className="sp-teams">
         <div className="sp-team">
