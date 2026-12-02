@@ -473,6 +473,10 @@ function SpecialCard({
   const exactMode = m.myPlenoGuess != null;
   const signMode = !exactMode && m.myPick != null;
   const out = specialOutcome(m);
+  const kickoff = new Date(m.utcDate);
+  const hour = kickoff.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const day = kickoff.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  const showScore = m.started && m.homeScore != null && m.awayScore != null;
 
   function commit() {
     const h = Number(home);
@@ -494,7 +498,6 @@ function SpecialCard({
     <section className="special" aria-label={`Partido especial: ${m.home.name} contra ${m.away.name}`}>
       <div className="sp-top">
         <span className="sp-badge">Partido especial</span>
-        <span className="sp-when">{whenLabel(m)}</span>
       </div>
       <p className="sp-label">
         {/copa del rey/i.test(m.label) && (
@@ -514,15 +517,27 @@ function SpecialCard({
           <span>{m.home.name}</span>
         </div>
         <div className="sp-mid">
-          {m.started && m.homeScore != null && m.awayScore != null ? (
-            <>
-              <span className={`scorechip${m.result === '1' ? ' scorechip-won' : ''}`}>{m.homeScore}</span>
-              <span className="sp-vs">-</span>
-              <span className={`scorechip${m.result === '2' ? ' scorechip-won' : ''}`}>{m.awayScore}</span>
-            </>
-          ) : (
-            <span className="sp-vs">VS</span>
-          )}
+          <div className="sp-vsrow">
+            {showScore ? (
+              <>
+                <span className={`scorechip${m.result === '1' ? ' scorechip-won' : ''}`}>{m.homeScore}</span>
+                <span className="sp-vs">-</span>
+                <span className={`scorechip${m.result === '2' ? ' scorechip-won' : ''}`}>{m.awayScore}</span>
+              </>
+            ) : (
+              <span className="sp-vs">VS</span>
+            )}
+          </div>
+          <span className="sp-time">
+            {m.started ? (
+              <small>{whenLabel(m)}</small>
+            ) : (
+              <>
+                <b>{hour}</b>
+                <small>{day}</small>
+              </>
+            )}
+          </span>
         </div>
         <div className="sp-team">
           <SpecialCrest team={m.away} />
