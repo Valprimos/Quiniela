@@ -196,7 +196,10 @@ export async function GET(req: NextRequest) {
   const specialPairs = specialRows.map((m) => ({ pair: pairOf(m), t: new Date(m.utc_date).getTime() }));
   const duplicatesSpecial = (m: MatchLite) =>
     specialPairs.some((sp) => sp.pair === pairOf(m) && Math.abs(sp.t - new Date(m.utc_date).getTime()) < 24 * 3600e3);
-  const upcomingRows = allSeasonMatches
+  // Solo se enseñan al estar en la jornada actual: si se navega a otra jornada, no se cuelan en ella
+  const upcomingRows = matchday !== current
+    ? []
+    : allSeasonMatches
     .filter((m) => m.competition !== SPECIAL_COMPETITION && PENDING.includes(m.status) && !shownIds.has(m.id) && !duplicatesSpecial(m))
     .filter((m) => {
       const t = new Date(m.utc_date).getTime();

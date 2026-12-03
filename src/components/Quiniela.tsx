@@ -1486,7 +1486,7 @@ export default function Quiniela() {
             {(data.specials ?? []).map((sm) => (
               <SpecialCard key={sm.id} m={sm} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} />
             ))}
-            {(data.upcoming ?? []).length > 0 && (
+            {data.matchday === data.currentMatchday && (data.upcoming ?? []).length > 0 && (
               <section className="upcoming" aria-label="Próximos partidos">
                 <h3 className="uphead">Próximos partidos</h3>
                 <p className="muted upnote">Se juegan antes que el resto de su jornada.</p>
