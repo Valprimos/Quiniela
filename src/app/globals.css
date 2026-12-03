@@ -1264,3 +1264,8 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 .rank .bk b { margin-left: auto; font-family: var(--font-display); font-size: 20px; }
 .rank .bk-star { width: 20px; text-align: center; color: var(--foco-ink); }
 @media (prefers-reduced-motion: reduce) { .rank .ptsbtn .caret { transition: none; } }
+
+/* Admin > Avisos: así se verá la notificación */
+.bc-preview { display: grid; gap: 2px; margin: 12px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
+.bc-preview b { font-size: 14px; }
+.bc-preview span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }

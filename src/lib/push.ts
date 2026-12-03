@@ -23,13 +23,13 @@ function setup(): void {
 export type SubRow = { id: string; endpoint: string; p256dh: string; auth: string };
 
 // 'gone' = el navegador ya no acepta esa suscripción (hay que borrarla); 'error' = fallo puntual
-export async function sendPush(sub: SubRow, payload: Payload): Promise<'ok' | 'gone' | 'error'> {
+export async function sendPush(sub: SubRow, payload: Payload, opts: { ttl?: number } = {}): Promise<'ok' | 'gone' | 'error'> {
   setup();
   try {
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(payload),
-      { TTL: 60 * 60 * 3, urgency: 'high' } // si el móvil está apagado, no tiene sentido entregarlo tarde
+      { TTL: opts.ttl ?? 60 * 60 * 3, urgency: 'high' } // por defecto, si el móvil está apagado no tiene sentido entregarlo tarde
     );
     return 'ok';
   } catch (e) {

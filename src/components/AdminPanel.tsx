@@ -7,6 +7,7 @@ import { RowsSkeleton } from './Skeleton';
 import XgAdmin from './XgAdmin';
 import SeasonAdmin from './SeasonAdmin';
 import SpecialAdmin from './SpecialAdmin';
+import BroadcastAdmin from './BroadcastAdmin';
 
 type TeamNameGroup = { key: string; names: string[]; seasons: number[]; matches: number };
 
@@ -848,11 +849,12 @@ function SyncPanel() {
   );
 }
 
-type Tool = 'jugadores' | 'resultados' | 'pronosticos' | 'pendientes' | 'pleno' | 'sync' | 'jornada' | 'temporada' | 'historial' | 'copia' | 'equipos' | 'xg' | 'predicciones' | 'especiales';
+type Tool = 'jugadores' | 'resultados' | 'pronosticos' | 'pendientes' | 'pleno' | 'sync' | 'jornada' | 'temporada' | 'historial' | 'copia' | 'equipos' | 'xg' | 'predicciones' | 'especiales' | 'avisos';
 const TOOLS: { id: Tool; title: string; hint: string }[] = [
   { id: 'jugadores', title: 'Jugadores y PIN', hint: 'Cambiar PIN, dar admin, expulsar' },
   { id: 'resultados', title: 'Resultados', hint: 'Corregir el resultado de un partido' },
   { id: 'especiales', title: 'Partidos especiales', hint: 'Crear un partido suelto, poner su resultado' },
+  { id: 'avisos', title: 'Avisos', hint: 'Mandar una notificación a todos' },
   { id: 'pronosticos', title: 'Pronósticos', hint: 'Poner o cambiar lo de un jugador' },
   { id: 'pendientes', title: 'Sin pronosticar', hint: 'Ver quién falta en una jornada' },
   { id: 'pleno', title: 'Pleno al 15', hint: 'Elegir a mano o corregir jornadas' },
@@ -867,7 +869,7 @@ const TOOLS: { id: Tool; title: string; hint: string }[] = [
 ];
 
 // Herramientas que modifican (o diagnostican) datos compartidos por todas las pandillas: solo el administrador general
-const GLOBAL_TOOLS: Tool[] = ['resultados', 'especiales', 'pleno', 'sync', 'jornada', 'xg', 'historial', 'equipos'];
+const GLOBAL_TOOLS: Tool[] = ['resultados', 'especiales', 'avisos', 'pleno', 'sync', 'jornada', 'xg', 'historial', 'equipos'];
 
 export default function AdminPanel({
   competition,
@@ -1143,6 +1145,8 @@ export default function AdminPanel({
       {tool === 'xg' && <XgAdmin onChanged={onChanged} />}
 
       {tool === 'especiales' && <SpecialAdmin onChanged={onChanged} />}
+
+      {tool === 'avisos' && <BroadcastAdmin />}
 
       {tool === 'predicciones' && <SeasonAdmin onChanged={onChanged} />}
 

@@ -1,4 +1,4 @@
-import { STAGE_LABEL, competitionDef } from './competitions';
+import { SPECIAL_COMPETITION, STAGE_LABEL, competitionDef } from './competitions';
 
 // Lógica pura (sin red ni base de datos) que decide a quién se avisa y con qué texto.
 // Así se puede probar sola y el cron solo tiene que leer datos y enviar.
@@ -37,6 +37,8 @@ export function relativeTime(ms: number): string {
 }
 
 function roundLabel(m: OpenMatch): string {
+  // Un partido especial no tiene jornada: se avisa con su competición y ronda (p. ej. «Copa del Rey · Segunda ronda»)
+  if (m.competition === SPECIAL_COMPETITION) return m.stage ?? 'Partido especial';
   const comp = competitionDef(m.competition).short;
   if (m.matchday >= 100) return `${comp} · ${(m.stage && STAGE_LABEL[m.stage]) || 'eliminatoria'}`;
   return `${comp} · J${m.matchday}`;
