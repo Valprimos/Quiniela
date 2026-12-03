@@ -23,7 +23,7 @@ type Row = {
   xg_source: string | null;
 };
 
-async function finishedMatches(competition: 'PD' | 'CL'): Promise<Row[] | null> {
+async function finishedMatches(competition: string): Promise<Row[] | null> {
   const supabase = db();
   let failed = false;
   const rows = await fetchAll<Row>(async (from, to) => {
@@ -45,7 +45,8 @@ async function finishedMatches(competition: 'PD' | 'CL'): Promise<Row[] | null> 
 export async function GET(req: NextRequest) {
   const session = await requireSuperAdmin();
   if (session instanceof NextResponse) return session;
-  const competition = req.nextUrl.searchParams.get('competition') === 'CL' ? 'CL' : 'PD';
+  const asked = req.nextUrl.searchParams.get('competition');
+  const competition = asked === 'CL' || asked === 'ESP' ? asked : 'PD';
   const rows = await finishedMatches(competition);
   if (!rows) return NextResponse.json({ error: NEEDS_MIGRATION, needsMigration: true }, { status: 400 });
   const withXg = rows.filter((r) => r.home_xg != null && r.away_xg != null).length;

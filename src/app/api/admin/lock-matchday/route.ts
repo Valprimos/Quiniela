@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireSuperAdmin } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
-import { isCompetitionCode } from '@/lib/competitions';
+import { isAdminCompetition } from '@/lib/competitions';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const matchday = Number(body?.matchday);
   const locked = Boolean(body?.locked);
-  const competition = isCompetitionCode(body?.competition) ? body.competition : 'PD';
+  const competition = isAdminCompetition(body?.competition) ? body.competition : 'PD';
   if (!Number.isInteger(matchday)) return NextResponse.json({ error: 'Jornada no válida.' }, { status: 400 });
 
   const { error } = await db()

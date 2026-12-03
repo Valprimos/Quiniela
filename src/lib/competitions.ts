@@ -30,6 +30,11 @@ export function isCompetitionCode(v: unknown): v is CompetitionCode {
   return typeof v === 'string' && COMPETITIONS.some((c) => c.code === v);
 }
 
+// El panel de admin también trabaja con los partidos especiales (ESP), que no son una competición de la app
+export function isAdminCompetition(v: unknown): v is CompetitionCode | 'ESP' {
+  return isCompetitionCode(v) || v === 'ESP';
+}
+
 // Fases de la Champions sin número de jornada (fase de liguilla = 1-8, esto es para
 // las eliminatorias de después). El orden es aproximado; solo se usa para ordenar
 // y para pintar una etiqueta, nunca para las jornadas de Primera.

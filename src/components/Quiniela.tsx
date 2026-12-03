@@ -457,10 +457,12 @@ function SpecialCard({
   m,
   onPick,
   onSavePleno,
+  onOpenTeam,
 }: {
   m: MatchDTO;
   onPick: (m: MatchDTO, p: Pick) => void;
   onSavePleno: (m: MatchDTO, home: number, away: number) => void;
+  onOpenTeam: (name: string, crest: string | null) => void;
 }) {
   const openProfile = useProfile();
   const [home, setHome] = useState(m.myPlenoGuess?.home?.toString() ?? '');
@@ -512,10 +514,10 @@ function SpecialCard({
       </p>
 
       <div className="sp-teams">
-        <div className="sp-team">
+        <button type="button" className="sp-team" onClick={() => onOpenTeam(m.home.name, m.home.crest)} aria-label={`Ver ${m.home.name}`}>
           <SpecialCrest team={m.home} />
           <span>{m.home.name}</span>
-        </div>
+        </button>
         <div className="sp-mid">
           <div className="sp-vsrow">
             {showScore ? (
@@ -539,10 +541,10 @@ function SpecialCard({
             )}
           </span>
         </div>
-        <div className="sp-team">
+        <button type="button" className="sp-team" onClick={() => onOpenTeam(m.away.name, m.away.crest)} aria-label={`Ver ${m.away.name}`}>
           <SpecialCrest team={m.away} />
           <span>{m.away.name}</span>
-        </div>
+        </button>
       </div>
 
       {m.result ? (
@@ -1482,7 +1484,7 @@ export default function Quiniela() {
         {tab === 'pronosticos' && (
           <>
             {(data.specials ?? []).map((sm) => (
-              <SpecialCard key={sm.id} m={sm} onPick={choose} onSavePleno={savePleno} />
+              <SpecialCard key={sm.id} m={sm} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} />
             ))}
             {(data.upcoming ?? []).length > 0 && (
               <section className="upcoming" aria-label="Próximos partidos">

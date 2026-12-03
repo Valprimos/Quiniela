@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-type Competition = 'PD' | 'CL';
+type Competition = 'PD' | 'CL' | 'ESP';
+const COMP_NAME: Record<Competition, string> = { PD: 'La Liga', CL: 'Champions', ESP: 'partidos especiales' };
 type Match = {
   id: number;
   matchday: number;
@@ -81,12 +82,13 @@ export default function XgAdmin({ onChanged }: { onChanged: () => void }) {
       <div className="xg-switch" role="group" aria-label="Competición para editar xG">
         <button type="button" className={competition === 'PD' ? 'seg-btn active' : 'seg-btn'} onClick={() => { setStatus(null); setCompetition('PD'); }}>La Liga</button>
         <button type="button" className={competition === 'CL' ? 'seg-btn active' : 'seg-btn'} onClick={() => { setStatus(null); setCompetition('CL'); }}>Champions</button>
+        <button type="button" className={competition === 'ESP' ? 'seg-btn active' : 'seg-btn'} onClick={() => { setStatus(null); setCompetition('ESP'); }}>Especiales</button>
       </div>
       {!status && !error && <p className="muted">Cargando partidos…</p>}
       {status && (
         <>
           <p className="hint" style={{ marginTop: 0 }}>
-            xG cargado en <b>{status.withXg}</b> de {status.finished} partidos finalizados de {competition === 'PD' ? 'La Liga' : 'Champions'}.
+            xG cargado en <b>{status.withXg}</b> de {status.finished} partidos finalizados de {COMP_NAME[competition]}.
             {' '}Puedes añadir o corregir el xG local y visitante en cualquier partido de esta temporada.
           </p>
           <p className="hint">

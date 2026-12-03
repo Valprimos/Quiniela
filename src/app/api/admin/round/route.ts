@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
-import { STAGE_LABEL, isCompetitionCode } from '@/lib/competitions';
+import { STAGE_LABEL, SPECIAL_COMPETITION, isAdminCompetition } from '@/lib/competitions';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
   const p = req.nextUrl.searchParams;
   const competition = p.get('competition');
-  if (!isCompetitionCode(competition)) return NextResponse.json({ error: 'Competición no válida.' }, { status: 400 });
+  if (!isAdminCompetition(competition)) return NextResponse.json({ error: 'Competición no válida.' }, { status: 400 });
 
   const { data } = await db()
     .from('matches')
@@ -36,6 +36,7 @@ export async function GET(req: NextRequest) {
 
   const rounds = days.map((d) => {
     const stage = byDay.get(d)![0].stage;
+    if (competition === SPECIAL_COMPETITION) return { matchday: d, label: 'Partidos especiales' };
     const label = d >= 100 ? (stage && STAGE_LABEL[stage]) || `Eliminatoria ${d - 99}` : `Jornada ${d}`;
     return { matchday: d, label };
   });

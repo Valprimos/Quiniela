@@ -159,6 +159,7 @@ type EditMatch = {
   homeScore: number | null;
   awayScore: number | null;
   isPleno: boolean;
+  isSpecial?: boolean;
   locked: boolean;
   pick: string | null;
   plenoHome: number | null;
@@ -209,7 +210,7 @@ function PredictionEditor({
         setDraft(
           Object.fromEntries(
             (j.matches as EditMatch[])
-              .filter((m) => m.isPleno)
+              .filter((m) => m.isPleno || m.isSpecial)
               .map((m) => [m.id, { h: m.plenoHome != null ? String(m.plenoHome) : '', a: m.plenoAway != null ? String(m.plenoAway) : '' }])
           )
         );
@@ -255,7 +256,7 @@ function PredictionEditor({
     setBusy(null);
     if (!res.ok) return setError(j.error ?? 'No se pudo quitar.');
     patch(m.id, { pick: null, plenoHome: null, plenoAway: null });
-    if (m.isPleno) setDraft((d) => ({ ...d, [m.id]: { h: '', a: '' } }));
+    if (m.isPleno || m.isSpecial) setDraft((d) => ({ ...d, [m.id]: { h: '', a: '' } }));
     setSaved(`Quitado: ${m.home} - ${m.away} para ${nameOf(playerId)}.`);
     onChanged();
   }
@@ -290,9 +291,10 @@ function PredictionEditor({
                 <small className={m.locked ? 'pedit-closed' : undefined}>
                   {stateLabel(m)}
                   {m.isPleno && ' · pleno al 15'}
+                  {m.isSpecial && ' · especial: 1X2 (1 pt) o marcador (3 pts)'}
                 </small>
               </div>
-              {m.isPleno ? (
+              {m.isPleno || m.isSpecial ? (
                 <div className="pedit-score">
                   <input
                     inputMode="numeric"
@@ -314,6 +316,21 @@ function PredictionEditor({
                   <button type="button" className="seg-btn" disabled={busy === m.id} onClick={() => savePleno(m)}>
                     Guardar
                   </button>
+                  {m.isSpecial && (
+                    <div className="pedit-picks" role="group" aria-label={`Pronóstico 1X2 de ${m.home} - ${m.away}`}>
+                      {['1', 'X', '2'].map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={m.pick === k && m.plenoHome == null}
+                          disabled={busy === m.id}
+                          onClick={() => !(m.pick === k && m.plenoHome == null) && save(m, { pick: k })}
+                        >
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="pedit-picks" role="group" aria-label={`Pronóstico de ${m.home} - ${m.away}`}>
@@ -333,8 +350,8 @@ function PredictionEditor({
               <div className="pedit-info">
                 <span className="muted">
                   {m.pick
-                    ? m.isPleno && m.plenoHome != null
-                      ? `Tiene puesto ${m.plenoHome}-${m.plenoAway}`
+                    ? (m.isPleno || m.isSpecial) && m.plenoHome != null
+                      ? `Tiene puesto marcador ${m.plenoHome}-${m.plenoAway}`
                       : `Tiene puesto ${m.pick}`
                     : 'Sin pronóstico'}
                 </span>
@@ -391,6 +408,10 @@ function RoundPicker({
             {c.short}
           </button>
         ))}
+        <button type="button" aria-pressed={comp === 'ESP'} onClick={() => onComp('ESP')}>
+          <span aria-hidden="true">★</span>
+          Especiales
+        </button>
       </div>
       <div className="rpick-row">
         <button type="button" className="seg-btn" aria-label="Jornada anterior" disabled={idx <= 0} onClick={() => go(idx - 1)}>
@@ -1046,7 +1067,9 @@ export default function AdminPanel({
 
       {tool === 'pendientes' && (round ? <MissingPanel comp={pc} matchday={resolvedMd} /> : <RowsSkeleton rows={4} />)}
 
-      {tool === 'pleno' && (
+      {tool === 'pleno' && pc === 'ESP' && <p className="muted">Los partidos especiales no tienen pleno al 15: se juegan con 1X2 o marcador exacto.</p>}
+
+      {tool === 'pleno' && pc !== 'ESP' && (
         <>
           <PlenoPicker
             key={pc}

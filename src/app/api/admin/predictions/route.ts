@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
-import { isCompetitionCode } from '@/lib/competitions';
+import { SPECIAL_COMPETITION, isAdminCompetition } from '@/lib/competitions';
 import { isLocked } from '@/lib/scoring';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const playerId = p.get('playerId') ?? '';
   const competition = p.get('competition');
   const matchday = Number(p.get('matchday'));
-  if (!isCompetitionCode(competition) || !Number.isInteger(matchday)) return fail('Jornada no válida.');
+  if (!isAdminCompetition(competition) || !Number.isInteger(matchday)) return fail('Jornada no válida.');
   if (!(await ownPlayer(playerId, session.gid))) return fail('Ese jugador no es de tu pandilla.', 404);
 
   const supabase = db();
@@ -59,6 +59,7 @@ export async function GET(req: NextRequest) {
         homeScore: m.home_score,
         awayScore: m.away_score,
         isPleno: !!m.is_pleno,
+        isSpecial: competition === SPECIAL_COMPETITION,
         locked: isLocked(m.status, m.utc_date, m.admin_locked),
         pick: pr?.pick ?? null,
         plenoHome: pr?.pleno_home ?? null,
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
   if (!(await ownPlayer(playerId, session.gid))) return fail('Ese jugador no es de tu pandilla.', 404);
 
   const supabase = db();
-  const { data: match } = await supabase.from('matches').select('id,is_pleno').eq('id', matchId).maybeSingle();
+  const { data: match } = await supabase.from('matches').select('id,is_pleno,competition').eq('id', matchId).maybeSingle();
   if (!match) return fail('Partido no encontrado.', 404);
 
   const hasScore = body?.plenoHome != null && body?.plenoAway != null;
@@ -95,6 +96,18 @@ export async function POST(req: NextRequest) {
     const bad = (n: number) => !Number.isInteger(n) || n < 0 || n > 20;
     if (bad(plenoHome) || bad(plenoAway)) return fail('El marcador no es válido.');
     pick = plenoHome > plenoAway ? '1' : plenoHome < plenoAway ? '2' : 'X';
+  } else if (match.competition === SPECIAL_COMPETITION) {
+    // Partido especial: una de las dos jugadas, 1X2 o marcador exacto (con marcador no hay 1X2)
+    if (hasScore) {
+      plenoHome = Number(body.plenoHome);
+      plenoAway = Number(body.plenoAway);
+      const bad = (n: number) => !Number.isInteger(n) || n < 0 || n > 20;
+      if (bad(plenoHome) || bad(plenoAway)) return fail('El marcador no es válido.');
+      pick = plenoHome > plenoAway ? '1' : plenoHome < plenoAway ? '2' : 'X';
+    } else {
+      if (!['1', 'X', '2'].includes(body?.pick)) return fail('Pronóstico no válido.');
+      pick = body.pick;
+    }
   } else {
     if (hasScore) return fail('Este partido no es el pleno al 15.');
     if (!['1', 'X', '2'].includes(body?.pick)) return fail('Pronóstico no válido.');

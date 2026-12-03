@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
-import { isCompetitionCode } from '@/lib/competitions';
+import { isAdminCompetition } from '@/lib/competitions';
 import { NOT_PLAYED } from '@/lib/pleno';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const competition = p.get('competition');
   const matchday = Number(p.get('matchday'));
-  if (!isCompetitionCode(competition) || !Number.isInteger(matchday)) {
+  if (!isAdminCompetition(competition) || !Number.isInteger(matchday)) {
     return NextResponse.json({ error: 'Jornada no válida.' }, { status: 400 });
   }
 
