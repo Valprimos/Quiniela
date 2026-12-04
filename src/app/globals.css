@@ -1269,3 +1269,7 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 .bc-preview { display: grid; gap: 2px; margin: 12px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
 .bc-preview b { font-size: 14px; }
 .bc-preview span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Admin > Partidos especiales: ocultar */
+.sa-vis { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.sa-vis label { display: inline-flex; align-items: center; gap: 6px; }

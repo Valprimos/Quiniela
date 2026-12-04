@@ -11,6 +11,9 @@ type Special = {
   away_name: string;
   home_score: number | null;
   away_score: number | null;
+  special_hidden?: boolean | null;
+  special_hide_hours?: number | null;
+  finished_at?: string | null;
 };
 type Team = { name: string; crest: string | null };
 
@@ -83,6 +86,7 @@ function TeamPicker({ title, teams, value, onChange }: { title: string; teams: T
 export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
   const [matches, setMatches] = useState<Special[] | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [needsMigration, setNeedsMigration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +99,7 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
   const load = useCallback(() => {
     fetch('/api/admin/special', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((j) => (j.error ? setError(j.error) : (setError(null), setMatches(j.matches), setTeams(j.teams ?? []))))
+      .then((j) => (j.error ? setError(j.error) : (setError(null), setMatches(j.matches), setTeams(j.teams ?? []), setNeedsMigration(!!j.needsMigration))))
       .catch(() => setError('No se pudieron cargar los partidos especiales.'));
   }, []);
   useEffect(load, [load]);
@@ -143,6 +147,21 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
     await done(await call('/api/admin/fix-result', 'POST', { matchId: m.id, homeScore: null, awayScore: null, status: 'TIMED' }), 'Partido reabierto.');
   }
 
+  async function setVis(m: Special, patch: { hidden?: boolean; hideHours?: number }) {
+    setBusy(true);
+    await done(await call('/api/admin/special', 'PATCH', { id: m.id, ...patch }), patch.hidden === undefined ? 'Guardado.' : patch.hidden ? 'Partido oculto.' : 'Partido visible.');
+  }
+
+  // Cuándo se oculta (o si ya está oculto), para enseñarlo bajo cada partido
+  function visibilityText(m: Special): string {
+    if (m.special_hidden) return 'Oculto (a mano)';
+    if (m.status !== 'FINISHED') return 'Visible hasta que termine';
+    const hours = m.special_hide_hours ?? 24;
+    if (hours <= 0) return 'Visible hasta que lo ocultes a mano';
+    const end = (m.finished_at ? new Date(m.finished_at).getTime() : new Date(m.utc_date).getTime() + 3 * 3600e3) + hours * 3600e3;
+    return end <= Date.now() ? 'Oculto (ya pasó el plazo)' : `Se oculta solo el ${when.format(new Date(end))}`;
+  }
+
   async function remove(m: Special) {
     if (!window.confirm(`¿Quitar ${m.home_name} – ${m.away_name}? Se borran también los pronósticos.`)) return;
     setBusy(true);
@@ -157,7 +176,7 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
       {error && <p className="notice">{error}</p>}
       {msg && <p className="okmsg">{msg}</p>}
       <p className="hint" style={{ marginTop: 0 }}>
-        Un partido especial sale arriba de Pronósticos hasta 48 h después de empezar. Cada jugador elige 1X2 (1 punto) o marcador exacto
+        Un partido especial sale arriba de Pronósticos hasta unas horas después de terminar (las eliges en cada partido) o hasta que lo ocultes a mano. Cada jugador elige 1X2 (1 punto) o marcador exacto
         (3 puntos). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
       </p>
 
@@ -241,6 +260,28 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
                 <button type="button" className="seg-btn" onClick={() => remove(m)} disabled={busy}>
                   Quitar
                 </button>
+                <div className="sa-vis">
+                  <span className="muted">{needsMigration ? 'Para poder ocultarlo hay que ejecutar la migración 14.' : visibilityText(m)}</span>
+                  <label>
+                    Ocultar solo
+                    <select
+                      value={String(m.special_hide_hours ?? 24)}
+                      disabled={busy || needsMigration}
+                      onChange={(e) => setVis(m, { hideHours: Number(e.target.value) })}
+                      aria-label="Horas después del final en las que se oculta solo"
+                    >
+                      <option value="6">6 h</option>
+                      <option value="12">12 h</option>
+                      <option value="24">24 h</option>
+                      <option value="48">48 h</option>
+                      <option value="0">Nunca</option>
+                    </select>
+                    después del final
+                  </label>
+                  <button type="button" className="seg-btn" disabled={busy || needsMigration} onClick={() => setVis(m, { hidden: !m.special_hidden })}>
+                    {m.special_hidden ? 'Mostrar' : 'Ocultar ya'}
+                  </button>
+                </div>
               </li>
             );
           })}

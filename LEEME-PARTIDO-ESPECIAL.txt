@@ -11,8 +11,9 @@ Pasos para ponerlo en marcha
 Reglas
 - Cada jugador elige UNA jugada: 1X2 = 1 punto, o marcador exacto = 3 puntos (si falla, 0; con marcador no hay 1X2).
 - Suma solo en la clasificación combinada. No toca La Liga, la Champions, el pleno al 15 ni las estadísticas.
-- La ventanita sale al abrir la app mientras el partido no haya acabado (una vez por sesión).
-  En Pronósticos la tarjeta se queda hasta 48 h después de empezar; si se borra el partido, desaparece todo.
+- No hay ventanita al abrir la app: el partido sale como tarjeta arriba de Pronósticos. Se oculta solo unas horas
+  DESPUÉS DE TERMINAR (24 h por defecto; se elige en Panel de admin > Partidos especiales) o a mano con "Ocultar ya".
+  Necesita ejecutar supabase/migration-14-ocultar-especial.sql. Los puntos se conservan en la clasificación.
 - Al pulsar los puntos de alguien en la clasificación combinada se despliega: La Liga, Champions y partidos especiales.
 - "Próximos partidos": lo que se juega en las próximas 72 h y no está en la jornada que se ve (adelantados/aplazados,
   como los de la jornada 23). Salen arriba de Pronósticos con su jornada y se pueden pronosticar ahí mismo.

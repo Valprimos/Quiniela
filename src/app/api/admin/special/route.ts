@@ -32,22 +32,23 @@ export async function GET() {
   if (session instanceof NextResponse) return session;
   const supabase = db();
   const season = currentSeason();
-  const [list, saved] = await Promise.all([
-    supabase
-      .from('matches')
-      .select('id,stage,utc_date,status,home_name,away_name,home_score,away_score')
-      .eq('competition', SPECIAL_COMPETITION)
-      .eq('season', season)
-      .order('utc_date', { ascending: false })
-      .limit(50),
-    supabase
-      .from('matches')
-      .select('home_name,home_crest,away_name,away_crest')
-      .in('competition', [...COMPETITIONS.map((c) => c.code), SPECIAL_COMPETITION])
-      .eq('season', season)
-      .limit(1000),
-  ]);
-  if (list.error) return fail('No se pudieron leer los partidos especiales.', 500);
+  const cols = 'id,stage,utc_date,status,home_name,away_name,home_score,away_score';
+  const list = (select: string) =>
+    supabase.from('matches').select(select).eq('competition', SPECIAL_COMPETITION).eq('season', season).order('utc_date', { ascending: false }).limit(50);
+  // Con los ajustes de ocultar (migración 14); si aún no está, se lee sin ellos y se avisa
+  let needsMigration = false;
+  let matches = await list(`${cols},special_hidden,special_hide_hours,finished_at`);
+  if (matches.error) {
+    needsMigration = true;
+    matches = await list(cols);
+  }
+  const saved = await supabase
+    .from('matches')
+    .select('home_name,home_crest,away_name,away_crest')
+    .in('competition', [...COMPETITIONS.map((c) => c.code), SPECIAL_COMPETITION])
+    .eq('season', season)
+    .limit(1000);
+  if (matches.error) return fail('No se pudieron leer los partidos especiales.', 500);
 
   // Equipos que ya hay guardados (con su escudo) para elegirlos con un toque al crear un partido
   const crests = new Map<string, string | null>();
@@ -59,7 +60,27 @@ export async function GET() {
     add(m.away_name as string, (m.away_crest as string | null) ?? null);
   }
   const teams = [...crests].map(([name, crest]) => ({ name, crest })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return NextResponse.json({ matches: list.data ?? [], teams });
+  return NextResponse.json({ matches: matches.data ?? [], teams, needsMigration });
+}
+
+// Ocultar o mostrar un partido especial a mano, o elegir cuántas horas después del final se oculta solo
+export async function PATCH(req: NextRequest) {
+  const session = await requireSuperAdmin();
+  if (session instanceof NextResponse) return session;
+  const body = await req.json().catch(() => null);
+  const id = Number(body?.id);
+  if (!Number.isInteger(id)) return fail('Partido no válido.');
+  const update: Record<string, unknown> = {};
+  if (typeof body?.hidden === 'boolean') update.special_hidden = body.hidden;
+  if (body?.hideHours !== undefined) {
+    const h = Number(body.hideHours);
+    if (!Number.isInteger(h) || h < 0 || h > 720) return fail('Las horas no son válidas.');
+    update.special_hide_hours = h;
+  }
+  if (!Object.keys(update).length) return fail('No hay nada que cambiar.');
+  const { error } = await db().from('matches').update(update).eq('id', id).eq('competition', SPECIAL_COMPETITION);
+  if (error) return fail('No se pudo guardar. ¿Has ejecutado la migración 14?', 500);
+  return NextResponse.json({ ok: true });
 }
 
 export async function POST(req: NextRequest) {

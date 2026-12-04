@@ -19,8 +19,20 @@ export const COMPETITIONS: CompetitionDef[] = [
 // Sus puntos solo suman en la clasificación combinada (y se desglosan ahí).
 export const SPECIAL_COMPETITION = 'ESP';
 export const SPECIAL_NAME = 'Partidos especiales';
-// Un partido especial sigue visible en Pronósticos hasta 48 h después de empezar (para ver el resultado y los puntos)
-export const SPECIAL_SHOW_AFTER_MS = 48 * 3600e3;
+// Un partido especial se oculta solo unas horas DESPUÉS DE TERMINAR (por defecto 24 h) o a mano. Mientras
+// no termine, se ve siempre (salvo que se oculte a mano). Los puntos se conservan en la clasificación.
+export const SPECIAL_DEFAULT_HIDE_HOURS = 24;
+export type SpecialExtra = { special_hidden?: boolean | null; special_hide_hours?: number | null; finished_at?: string | null };
+
+export function specialVisible(m: { utc_date: string; finished: boolean }, extra: SpecialExtra | undefined, now: number): boolean {
+  if (extra?.special_hidden) return false;
+  if (!m.finished) return true;
+  const hours = extra?.special_hide_hours ?? SPECIAL_DEFAULT_HIDE_HOURS;
+  if (hours <= 0) return true; // 0 = no ocultarlo solo
+  // Sin hora de final guardada, se estima: empezó + 3 h
+  const end = extra?.finished_at ? new Date(extra.finished_at).getTime() : new Date(m.utc_date).getTime() + 3 * 3600e3;
+  return now < end + hours * 3600e3;
+}
 
 export function competitionDef(code: string): CompetitionDef {
   return COMPETITIONS.find((c) => c.code === code) ?? COMPETITIONS[0];

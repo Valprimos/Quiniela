@@ -6,7 +6,7 @@ import { currentSeason } from '@/lib/season';
 import { syncIfStale } from '@/lib/sync';
 import { LIVE_STATUSES, isLocked, liveResultOf, maxPointsFor, pointsForPrediction, resultOf } from '@/lib/scoring';
 import { MatchLite, buildLiga, isFinished } from '@/lib/league';
-import { COMPETITIONS, SPECIAL_COMPETITION, SPECIAL_SHOW_AFTER_MS, isCompetitionCode, STAGE_LABEL } from '@/lib/competitions';
+import { COMPETITIONS, SPECIAL_COMPETITION, isCompetitionCode, specialVisible, STAGE_LABEL } from '@/lib/competitions';
 import { soonestCompetition } from '@/lib/defaultCompetition';
 import { reconcilePleno } from '@/lib/pleno';
 import { fetchAll } from '@/lib/paging';
@@ -179,9 +179,16 @@ export async function GET(req: NextRequest) {
   // ---- Partidos especiales visibles: los que aún no han acabado y, tras acabar, 48 h desde el inicio
   const nowTs = Date.now();
   const byKickoff = (a: MatchLite, b: MatchLite) => new Date(a.utc_date).getTime() - new Date(b.utc_date).getTime() || a.id - b.id;
-  const specialRows = allSeasonMatches
-    .filter((m) => m.competition === SPECIAL_COMPETITION && !['CANCELLED', 'CANCELED'].includes(m.status))
-    .filter((m) => !isFinished(m) || nowTs - new Date(m.utc_date).getTime() < SPECIAL_SHOW_AFTER_MS)
+  // Ajustes para ocultarlos (migración 14). Si esa migración aún no está, la consulta falla y se usan los de por defecto.
+  const { data: extraRows } = await supabase
+    .from('matches')
+    .select('id,special_hidden,special_hide_hours,finished_at')
+    .eq('competition', SPECIAL_COMPETITION)
+    .eq('season', season);
+  const extras = new Map((extraRows ?? []).map((r) => [r.id as number, r]));
+  const allSpecial = allSeasonMatches.filter((m) => m.competition === SPECIAL_COMPETITION && !['CANCELLED', 'CANCELED'].includes(m.status));
+  const specialRows = allSpecial
+    .filter((m) => specialVisible({ utc_date: m.utc_date, finished: isFinished(m) }, extras.get(m.id), nowTs))
     .sort(byKickoff);
   const specialFinished = allSeasonMatches.filter((m) => m.competition === SPECIAL_COMPETITION && isFinished(m)).length;
 
@@ -193,7 +200,7 @@ export async function GET(req: NextRequest) {
   // exista otra fila suya con otra competición.
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const pairOf = (m: MatchLite) => `${norm(m.home_name)}|${norm(m.away_name)}`;
-  const specialPairs = specialRows.map((m) => ({ pair: pairOf(m), t: new Date(m.utc_date).getTime() }));
+  const specialPairs = allSpecial.map((m) => ({ pair: pairOf(m), t: new Date(m.utc_date).getTime() }));
   const duplicatesSpecial = (m: MatchLite) =>
     specialPairs.some((sp) => sp.pair === pairOf(m) && Math.abs(sp.t - new Date(m.utc_date).getTime()) < 24 * 3600e3);
   // Solo se enseñan al estar en la jornada actual: si se navega a otra jornada, no se cuelan en ella

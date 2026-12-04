@@ -27,5 +27,11 @@ export async function POST(req: NextRequest) {
     )
     .eq('id', matchId);
   if (error) return NextResponse.json({ error: 'No se pudo corregir el partido.' }, { status: 500 });
+  // Partido especial: se apunta cuándo se puso el resultado para ocultarlo unas horas después. Si aún no está
+  // la migración 14, este paso falla sin más y el resultado ya está guardado.
+  if (!clearOverride) {
+    const sp = db().from('matches').update({ finished_at: status === 'FINISHED' ? new Date().toISOString() : null }).eq('id', matchId).eq('competition', 'ESP');
+    await (status === 'FINISHED' ? sp.is('finished_at', null) : sp);
+  }
   return NextResponse.json({ ok: true });
 }
