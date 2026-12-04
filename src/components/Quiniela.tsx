@@ -447,7 +447,7 @@ function specialOutcome(m: MatchDTO): { label: string; pts: number | null; state
   return { label: pickLabel(m.myPick as Pick, m), pts: m.result ? (hit ? 1 : 0) : null, state: m.result ? (hit ? 'hit' : 'miss') : '' };
 }
 
-function SpecialCrest({ team }: { team: Team }) {
+function SpecialCrest({ team }: { team: { crest: string | null } }) {
   // eslint-disable-next-line @next/next/no-img-element
   return team.crest ? <img src={team.crest} alt="" /> : <span className="crest-empty" />;
 }
@@ -633,6 +633,85 @@ function SpecialCard({
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+type SpecialHistoryItem = {
+  id: number;
+  label: string;
+  utcDate: string;
+  home: { name: string; crest: string | null };
+  away: { name: string; crest: string | null };
+  homeScore: number;
+  awayScore: number;
+  result: Pick | null;
+  plays: { playerId: string; name: string; avatar: number | null; pick: string; plenoGuess: { home: number; away: number } | null; points: number }[];
+  noPlay: number;
+};
+
+// Historial de partidos especiales terminados: cada uno en una fila compacta; al desplegarla se ve lo que jugó cada uno
+function SpecialHistory({ meId }: { meId: string }) {
+  const openProfile = useProfile();
+  const [items, setItems] = useState<SpecialHistoryItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    fetch('/api/specials', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => (j.error ? setFailed(true) : setItems(j.items)))
+      .catch(() => setFailed(true));
+  }, []);
+
+  const playLabel = (p: SpecialHistoryItem['plays'][number], it: SpecialHistoryItem) =>
+    p.plenoGuess ? `Marcador ${p.plenoGuess.home}-${p.plenoGuess.away}` : p.pick === 'X' ? 'Empate' : `Gana ${p.pick === '1' ? it.home.name : it.away.name}`;
+
+  return (
+    <section className="sphist" aria-label="Historial de partidos especiales">
+      <h3 className="uphead">Partidos especiales</h3>
+      {failed && <p className="muted">No se pudo cargar el historial.</p>}
+      {!failed && !items && <p className="muted">Cargando…</p>}
+      {items && items.length === 0 && <p className="muted">Todavía no hay ninguno terminado.</p>}
+      {items?.map((it) => {
+        const mine = it.plays.find((p) => p.playerId === meId);
+        return (
+          <details key={it.id} className="sph-item">
+            <summary>
+              <span className="sph-label">
+                {it.label} · {new Date(it.utcDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+              </span>
+              <span className="sph-match">
+                <span className="sph-team">
+                  <SpecialCrest team={it.home} />
+                  {it.home.name}
+                </span>
+                <b className="sph-score">
+                  {it.homeScore} - {it.awayScore}
+                </b>
+                <span className="sph-team sph-away">
+                  {it.away.name}
+                  <SpecialCrest team={it.away} />
+                </span>
+              </span>
+              <span className={`sph-mine${mine && mine.points > 0 ? ' hit' : ''}`}>
+                {mine ? `${playLabel(mine, it)} · +${mine.points}` : 'No jugaste'}
+              </span>
+            </summary>
+            <ul className="sph-plays">
+              {it.plays.map((p) => (
+                <li key={p.playerId} className={p.points > 0 ? 'hit' : 'miss'}>
+                  <button type="button" className="plink" aria-label={`${p.name}. Ver perfil`} onClick={() => openProfile({ id: p.playerId, name: p.name, avatar: p.avatar })}>
+                    <Avatar id={p.playerId} name={p.name} v={p.avatar} size={28} />
+                    <span>{p.name}</span>
+                  </button>
+                  <span className="sph-play">{playLabel(p, it)}</span>
+                  <b>+{p.points}</b>
+                </li>
+              ))}
+              {it.noPlay > 0 && <li className="sph-none">{it.noPlay === 1 ? '1 jugador no jugó' : `${it.noPlay} jugadores no jugaron`}</li>}
+            </ul>
+          </details>
+        );
+      })}
     </section>
   );
 }
@@ -929,6 +1008,7 @@ export default function Quiniela() {
   const [showSeason, setShowSeason] = useState(false);
   const season = useSeasonBrief(data?.me.id ?? null);
   const [showArchive, setShowArchive] = useState(false);
+  const [showSpecials, setShowSpecials] = useState(false);
   const [teamStack, setTeamStack] = useState<{ name: string; crest: string | null }[]>([]);
   const openTeamModal = (name: string, crest: string | null) => setTeamStack([{ name, crest }]);
   const [h2h, setH2h] = useState<{ a: Team; b: Team } | null>(null);
@@ -1590,8 +1670,17 @@ export default function Quiniela() {
               <button type="button" className="link" onClick={() => setShowArchive((v) => !v)}>
                 Archivo de temporadas
               </button>
+              {(data.specialFinished ?? 0) > 0 && (
+                <>
+                  {' · '}
+                  <button type="button" className="link" aria-expanded={showSpecials} onClick={() => setShowSpecials((v) => !v)}>
+                    Partidos especiales
+                  </button>
+                </>
+              )}
             </div>
             {showArchive && <Archive competition={competition} />}
+            {showSpecials && <SpecialHistory meId={data.me.id} />}
           </>
         )}
         </div>

@@ -1273,3 +1273,25 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 /* Admin > Partidos especiales: ocultar */
 .sa-vis { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
 .sa-vis label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Historial de partidos especiales (Clasificación > Partidos especiales) */
+.sphist { margin: 14px 0 6px; }
+.sph-item { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin-top: 8px; }
+.sph-item summary { list-style: none; cursor: pointer; display: grid; gap: 6px; padding: 10px 12px; }
+.sph-item summary::-webkit-details-marker { display: none; }
+.sph-item summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 10px; }
+.sph-label { font-size: 12px; color: var(--muted); }
+.sph-match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-weight: 700; }
+.sph-team { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.sph-team img, .sph-team .crest-empty { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.sph-away { justify-content: flex-end; text-align: right; }
+.sph-score { font-family: var(--font-display); font-size: 22px; }
+.sph-mine { font-size: 13px; color: var(--muted); }
+.sph-mine.hit { color: var(--ok); }
+.sph-plays { list-style: none; margin: 0; padding: 0 12px 10px; display: grid; gap: 2px; border-top: 1px dashed var(--line); }
+.sph-plays li { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.sph-plays .plink { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; flex: 1; min-width: 0; text-align: left; }
+.sph-play { color: var(--muted); font-size: 13px; }
+.sph-plays li.hit b { color: var(--ok); }
+.sph-plays li.miss b { color: var(--muted); }
+.sph-plays .sph-none { color: var(--muted); font-size: 13px; }
