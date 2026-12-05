@@ -1569,7 +1569,7 @@ export default function Quiniela() {
             {data.matchday === data.currentMatchday && (data.upcoming ?? []).length > 0 && (
               <section className="upcoming" aria-label="Próximos partidos">
                 <h3 className="uphead">Próximos partidos</h3>
-                <p className="muted upnote">Se juegan antes que el resto de su jornada.</p>
+                <p className="muted upnote">Son de otra jornada y se juegan en estas fechas.</p>
                 <ul className="matches">
                   {(data.upcoming ?? []).map((m) => (
                     <MatchRow key={m.id} m={m} tag={m.label} showNames={showNames} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} onOpenH2H={(a, b) => setH2h({ a, b })} />

@@ -192,9 +192,12 @@ export async function GET(req: NextRequest) {
     .sort(byKickoff);
   const specialFinished = allSeasonMatches.filter((m) => m.competition === SPECIAL_COMPETITION && isFinished(m)).length;
 
-  // ---- Próximos partidos: lo que se juega en las próximas 72 h (o está en juego) y NO sale en la jornada
-  // que se está viendo. Pasa con los partidos adelantados o aplazados: su jornada es otra (p. ej. la 23 en
-  // diciembre), así que la jornada actual no los incluye aunque se jueguen dentro de dos días.
+  // ---- Próximos partidos: partidos de OTRA jornada de la MISMA competición que se juegan despegados de su
+  // jornada y dentro del tramo de la jornada que se está viendo (adelantados o aplazados). Ejemplo: la 23 se
+  // reparte en dos: unos partidos se juegan antes de la 14 y el resto después de la 22, con todas las
+  // jornadas intermedias jugándose en medio. Esos primeros partidos salen en la 14, no en la 23.
+  // NO entra nada que se juegue después de que acabe la jornada que se está viendo (p. ej. la Champions
+  // del martes 8 no sale en la jornada 15 de La Liga, que acaba el 7), ni partidos de otra competición.
   const shownIds = new Set(matchRows.map((m) => m.id));
   // Si el mismo cruce (mismos equipos, mismo día) ya sale como partido especial, no se repite aquí aunque
   // exista otra fila suya con otra competición.
@@ -203,14 +206,27 @@ export async function GET(req: NextRequest) {
   const specialPairs = allSpecial.map((m) => ({ pair: pairOf(m), t: new Date(m.utc_date).getTime() }));
   const duplicatesSpecial = (m: MatchLite) =>
     specialPairs.some((sp) => sp.pair === pairOf(m) && Math.abs(sp.t - new Date(m.utc_date).getTime()) < 24 * 3600e3);
+  // Fecha típica de cada jornada (mediana) y fin del tramo de la jornada que se está viendo
+  const medianOf = (md: number) => {
+    const d = [...(groups.get(md)?.dates ?? [])].sort((a, b) => a - b);
+    return d[Math.floor(d.length / 2)];
+  };
+  const viewedMedian = medianOf(matchday);
+  const viewedEnd = Math.max(
+    ...matchRows.map((m) => new Date(m.utc_date).getTime()).filter((t) => Math.abs(t - viewedMedian) <= 5 * DAY),
+    -Infinity
+  );
   // Solo se enseñan al estar en la jornada actual: si se navega a otra jornada, no se cuelan en ella
   const upcomingRows = matchday !== current
     ? []
-    : allSeasonMatches
-    .filter((m) => m.competition !== SPECIAL_COMPETITION && PENDING.includes(m.status) && !shownIds.has(m.id) && !duplicatesSpecial(m))
+    : allMatches
+    .filter((m) => PENDING.includes(m.status) && !shownIds.has(m.id) && !duplicatesSpecial(m))
     .filter((m) => {
       const t = new Date(m.utc_date).getTime();
-      return t >= nowTs - 3 * 3600e3 && t <= nowTs + 72 * 3600e3;
+      // Despegado de su propia jornada (adelantado o aplazado)
+      if (Math.abs(t - medianOf(m.matchday)) <= 5 * DAY) return false;
+      // Se juega ya o en las próximas 72 h, y antes de que acabe la jornada que se está viendo
+      return t >= nowTs - 3 * 3600e3 && t <= nowTs + 72 * 3600e3 && t <= viewedEnd;
     })
     .sort(byKickoff)
     .slice(0, 4);
