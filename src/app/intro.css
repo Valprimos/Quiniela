@@ -1,0 +1,135 @@
+/* ===== Intro de estadio (ver components/Intro.tsx) ===== */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #050c07;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.4s ease;
+  /* Sin JavaScript (o si tarda en cargar) se retira sola a los 3,6 s */
+  animation: intro-fallback 0.4s ease 3.6s forwards;
+}
+.intro.out { opacity: 0; pointer-events: none; }
+html[data-intro='skip'] .intro { display: none; }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
+@keyframes intro-fallback { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* Césped que asoma por abajo */
+.intro-pitch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
+  background: repeating-linear-gradient(180deg, #0d3419 0 36px, #104020 36px 72px);
+  -webkit-mask-image: linear-gradient(to top, #000 15%, transparent);
+  mask-image: linear-gradient(to top, #000 15%, transparent);
+  opacity: 0;
+  animation: intro-fade 0.9s ease-out 0.5s forwards;
+}
+.intro-pitch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -70px;
+  width: 220px;
+  height: 220px;
+  margin-left: -110px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+}
+
+/* Cuatro focos que se encienden uno a uno, con un parpadeo corto */
+.intro-lamps { position: absolute; inset: 0; pointer-events: none; }
+.intro-lamps i {
+  position: absolute;
+  top: 5%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  animation: intro-on 0.7s ease-out var(--d) forwards;
+}
+.intro-lamps i:nth-child(1) { left: 12%; }
+.intro-lamps i:nth-child(2) { left: 37%; }
+.intro-lamps i:nth-child(3) { left: 63%; }
+.intro-lamps i:nth-child(4) { left: 88%; }
+.intro-lamps i::before {
+  content: '';
+  position: absolute;
+  width: 34px;
+  height: 22px;
+  left: -17px;
+  top: -11px;
+  background: radial-gradient(circle, #fffbe8 0 2.6px, transparent 3.5px) 0 0 / 11.34px 11px;
+  filter: drop-shadow(0 0 4px #fff8dc) drop-shadow(0 0 16px rgba(255, 236, 170, 0.9));
+}
+.intro-lamps i::after {
+  content: '';
+  position: absolute;
+  left: -32vw;
+  top: 10px;
+  width: 64vw;
+  height: 78vh;
+  background: linear-gradient(to bottom, rgba(255, 246, 214, 0.2), rgba(255, 246, 214, 0));
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+@keyframes intro-on {
+  0% { opacity: 0; }
+  15% { opacity: 0.9; }
+  28% { opacity: 0.2; }
+  45% { opacity: 1; }
+  60% { opacity: 0.65; }
+  100% { opacity: 1; }
+}
+@keyframes intro-fade { to { opacity: 1; } }
+
+/* Logo */
+.intro-logo {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  opacity: 0;
+  transform: scale(0.9);
+  animation: intro-pop 0.5s ease-out 1s forwards;
+}
+@keyframes intro-pop { to { opacity: 1; transform: scale(1); } }
+
+/* Marcador LED: jornada y cuenta atrás */
+.intro-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 232px;
+  max-width: 86vw;
+  padding: 10px 16px;
+  background: #0f0f0f;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #ffb020;
+  text-shadow: 0 0 8px rgba(255, 176, 32, 0.45);
+  opacity: 0;
+  animation: intro-fade 0.4s ease-out 1.3s forwards;
+}
+.intro-board span:first-child { font-size: 16px; font-weight: 700; }
+.intro-board span:last-child { font-size: 12px; color: #d9962a; }
+
+.intro-skip {
+  position: absolute;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  font-size: 12px;
+  color: #6f8f79;
+  opacity: 0;
+  animation: intro-fade 0.4s ease-out 1.2s forwards;
+}

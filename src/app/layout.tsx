@@ -4,7 +4,10 @@ import './globals.css';
 import './theme-field.css';
 import './focos.css';
 import './season-picks.css';
+import './intro.css';
 import { themeInitScript } from '@/lib/theme';
+import { introInitScript } from '@/lib/intro';
+import Intro from '@/components/Intro';
 
 const display = Barlow_Condensed({
   subsets: ['latin'],
@@ -29,8 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
       </head>
       <body>
+        <Intro />
         <div className="focos" aria-hidden="true">
           <div className="lit" />
           <i />

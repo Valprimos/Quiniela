@@ -1132,6 +1132,20 @@ export default function Quiniela() {
     };
   }, [competition, md, load, anyLive, data?.jornadaComplete]);
 
+  // Avisa a la intro de estadio (Intro.tsx) de la jornada y del próximo partido, para su marcador
+  useEffect(() => {
+    if (!data) return;
+    const t = Date.now();
+    const next =
+      [...data.matches, ...(data.specials ?? []), ...(data.upcoming ?? [])]
+        .map((m) => new Date(m.utcDate).getTime())
+        .filter((x) => x > t)
+        .sort((a, b) => a - b)[0] ?? null;
+    const detail = { matchday: data.currentMatchday, next, live: data.liveCount };
+    (window as unknown as { __quinielaIntro?: typeof detail }).__quinielaIntro = detail;
+    window.dispatchEvent(new CustomEvent('quiniela:intro-data', { detail }));
+  }, [data]);
+
   // Reloj para las cuentas atrás
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
