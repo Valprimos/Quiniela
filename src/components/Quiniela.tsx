@@ -1141,7 +1141,7 @@ export default function Quiniela() {
         .map((m) => new Date(m.utcDate).getTime())
         .filter((x) => x > t)
         .sort((a, b) => a - b)[0] ?? null;
-    const detail = { matchday: data.currentMatchday, next, live: data.liveCount };
+    const detail = { season: data.season, matchday: data.currentMatchday, next, live: data.liveCount };
     (window as unknown as { __quinielaIntro?: typeof detail }).__quinielaIntro = detail;
     window.dispatchEvent(new CustomEvent('quiniela:intro-data', { detail }));
   }, [data]);

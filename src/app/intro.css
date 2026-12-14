@@ -1,135 +1,216 @@
-/* ===== Intro de estadio (ver components/Intro.tsx) ===== */
+/* ===== Intro de estadio (ver components/Intro.tsx) =====
+   Usa lo que ya hay en la app: el campo nocturno (theme-field.css), las torres de luz del easter egg
+   (focos.css, con su parpadeo foco-on), el logo 1 X 2 (icon.svg) y el número grande de la jornada.
+   Siempre es de noche, también con el modo claro: por eso lleva su propia paleta. */
+
 .intro {
+  --intro-pitch-p: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 740 1110%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.24%22 stroke-width=%223.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2230.0%22 y=%2230.0%22 width=%22680.0%22 height=%221050.0%22/%3E%3Cline x1=%2230.0%22 y1=%22555.0%22 x2=%22710.0%22 y2=%22555.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22555.0%22 r=%2291.5%22/%3E%3Ccircle cx=%22370.0%22 cy=%22555.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Crect x=%22168.4%22 y=%2230.0%22 width=%22403.2%22 height=%22165.0%22/%3E%3Crect x=%22278.4%22 y=%2230.0%22 width=%22183.2%22 height=%2255.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22140.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M296.9 195.0 A91.5 91.5 0 0 0 443.1 195.0%22/%3E%3Crect x=%22168.4%22 y=%22915.0%22 width=%22403.2%22 height=%22165.0%22/%3E%3Crect x=%22278.4%22 y=%221025.0%22 width=%22183.2%22 height=%2255.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22970.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M296.9 915.0 A91.5 91.5 0 0 1 443.1 915.0%22/%3E%3Cpath d=%22M40.0 30.0 A10 10 0 0 1 30.0 40.0%22/%3E%3Cpath d=%22M700.0 30.0 A10 10 0 0 0 710.0 40.0%22/%3E%3Cpath d=%22M40.0 1080.0 A10 10 0 0 0 30.0 1070.0%22/%3E%3Cpath d=%22M700.0 1080.0 A10 10 0 0 1 710.0 1070.0%22/%3E%3C/g%3E%3C/svg%3E");
+  --intro-pitch-l: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1110 740%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.24%22 stroke-width=%223.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2230.0%22 y=%2230.0%22 width=%221050.0%22 height=%22680.0%22/%3E%3Cline x1=%22555.0%22 y1=%2230.0%22 x2=%22555.0%22 y2=%22710.0%22/%3E%3Ccircle cx=%22555.0%22 cy=%22370.0%22 r=%2291.5%22/%3E%3Ccircle cx=%22555.0%22 cy=%22370.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Crect x=%2230.0%22 y=%22168.4%22 width=%22165.0%22 height=%22403.2%22/%3E%3Crect x=%2230.0%22 y=%22278.4%22 width=%2255.0%22 height=%22183.2%22/%3E%3Ccircle cx=%22140.0%22 cy=%22370.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M195.0 296.9 A91.5 91.5 0 0 1 195.0 443.1%22/%3E%3Crect x=%22915.0%22 y=%22168.4%22 width=%22165.0%22 height=%22403.2%22/%3E%3Crect x=%221025.0%22 y=%22278.4%22 width=%2255.0%22 height=%22183.2%22/%3E%3Ccircle cx=%22970.0%22 cy=%22370.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M915.0 296.9 A91.5 91.5 0 0 0 915.0 443.1%22/%3E%3Cpath d=%22M30.0 40.0 A10 10 0 0 0 40.0 30.0%22/%3E%3Cpath d=%22M30.0 700.0 A10 10 0 0 1 40.0 710.0%22/%3E%3Cpath d=%22M1080.0 40.0 A10 10 0 0 1 1070.0 30.0%22/%3E%3Cpath d=%22M1080.0 700.0 A10 10 0 0 0 1070.0 710.0%22/%3E%3C/g%3E%3C/svg%3E");
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: #050c07;
   overflow: hidden;
   cursor: pointer;
+  background: #0b2616;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.4s ease;
-  /* Sin JavaScript (o si tarda en cargar) se retira sola a los 3,6 s */
-  animation: intro-fallback 0.4s ease 3.6s forwards;
+  transition: opacity 0.65s ease;
+  /* Sin JavaScript (o si tarda en cargar) se retira sola */
+  animation: intro-fallback 0.65s ease 7.5s forwards;
 }
 .intro.out { opacity: 0; pointer-events: none; }
 html[data-intro='skip'] .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
 @keyframes intro-fallback { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
-/* Césped que asoma por abajo */
-.intro-pitch {
+/* Campo de noche: el mismo césped a rayas y líneas de cal que el fondo de la app, con los focos apagados */
+.intro-field {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 52%;
-  background: repeating-linear-gradient(180deg, #0d3419 0 36px, #104020 36px 72px);
-  -webkit-mask-image: linear-gradient(to top, #000 15%, transparent);
-  mask-image: linear-gradient(to top, #000 15%, transparent);
-  opacity: 0;
-  animation: intro-fade 0.9s ease-out 0.5s forwards;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 120% 90% at 50% 35%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.55) 100%),
+    var(--intro-pitch-p),
+    repeating-linear-gradient(180deg, #0b2616 0 72px, #0f2f1c 72px 144px);
+  background-size: 100% 100%, cover, auto;
+  background-position: center, center, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat;
 }
-.intro-pitch::after {
+@media (min-aspect-ratio: 1 / 1) {
+  .intro-field {
+    background-image:
+      radial-gradient(ellipse 120% 90% at 50% 35%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.55) 100%),
+      var(--intro-pitch-l),
+      repeating-linear-gradient(90deg, #0b2616 0 72px, #0f2f1c 72px 144px);
+  }
+}
+/* Un poco más oscuro al principio, para que encender los focos se note */
+.intro-field::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: -70px;
-  width: 220px;
-  height: 220px;
-  margin-left: -110px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
+  inset: 0;
+  background: rgba(2, 8, 4, 0.5);
+  animation: intro-uncover 1.8s ease 1.2s forwards;
+}
+@keyframes intro-uncover { to { opacity: 0; } }
+
+/* Torres de luz: las de focos.css (cabeza de lámparas, cono y césped iluminado), en las cuatro esquinas.
+   Se encienden una a una con el mismo parpadeo foco-on del easter egg. */
+.intro .focos.intro-focos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+}
+.intro .focos i { transition: none; animation: foco-on 1.5s linear var(--d) both; }
+.intro .focos .lit { transition: none; animation: foco-on 1.5s linear 1.2s both; }
+.intro .focos i:nth-of-type(1) { display: block; left: 7%; top: 0; --a: 158deg; }
+.intro .focos i:nth-of-type(2) { display: block; left: 93%; top: 0; --a: 202deg; }
+.intro .focos i:nth-of-type(3) { display: block; left: 7%; top: 99%; --a: 22deg; }
+.intro .focos i:nth-of-type(4) { display: block; left: 93%; top: 99%; --a: 338deg; }
+@media (min-aspect-ratio: 1 / 1) {
+  .intro .focos i:nth-of-type(1) { left: 3%; top: 2%; --a: 124deg; }
+  .intro .focos i:nth-of-type(2) { left: 97%; top: 2%; --a: 236deg; }
+  .intro .focos i:nth-of-type(3) { left: 3%; top: 98%; --a: 56deg; }
+  .intro .focos i:nth-of-type(4) { left: 97%; top: 98%; --a: 304deg; }
 }
 
-/* Cuatro focos que se encienden uno a uno, con un parpadeo corto */
-.intro-lamps { position: absolute; inset: 0; pointer-events: none; }
-.intro-lamps i {
+/* Centro: logo, marca y jornada */
+.intro-center {
   position: absolute;
-  top: 5%;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  animation: intro-on 0.7s ease-out var(--d) forwards;
-}
-.intro-lamps i:nth-child(1) { left: 12%; }
-.intro-lamps i:nth-child(2) { left: 37%; }
-.intro-lamps i:nth-child(3) { left: 63%; }
-.intro-lamps i:nth-child(4) { left: 88%; }
-.intro-lamps i::before {
-  content: '';
-  position: absolute;
-  width: 34px;
-  height: 22px;
-  left: -17px;
-  top: -11px;
-  background: radial-gradient(circle, #fffbe8 0 2.6px, transparent 3.5px) 0 0 / 11.34px 11px;
-  filter: drop-shadow(0 0 4px #fff8dc) drop-shadow(0 0 16px rgba(255, 236, 170, 0.9));
-}
-.intro-lamps i::after {
-  content: '';
-  position: absolute;
-  left: -32vw;
-  top: 10px;
-  width: 64vw;
-  height: 78vh;
-  background: linear-gradient(to bottom, rgba(255, 246, 214, 0.2), rgba(255, 246, 214, 0));
-  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
-}
-@keyframes intro-on {
-  0% { opacity: 0; }
-  15% { opacity: 0.9; }
-  28% { opacity: 0.2; }
-  45% { opacity: 1; }
-  60% { opacity: 0.65; }
-  100% { opacity: 1; }
-}
-@keyframes intro-fade { to { opacity: 1; } }
-
-/* Logo */
-.intro-logo {
-  position: relative;
-  width: 124px;
-  height: 124px;
-  opacity: 0;
-  transform: scale(0.9);
-  animation: intro-pop 0.5s ease-out 1s forwards;
-}
-@keyframes intro-pop { to { opacity: 1; transform: scale(1); } }
-
-/* Marcador LED: jornada y cuenta atrás */
-.intro-board {
-  position: relative;
+  inset: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-width: 232px;
-  max-width: 86vw;
-  padding: 10px 16px;
-  background: #0f0f0f;
-  border: 1px solid #3a3a3a;
-  border-radius: 8px;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  letter-spacing: 0.06em;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 20px;
   text-align: center;
-  color: #ffb020;
-  text-shadow: 0 0 8px rgba(255, 176, 32, 0.45);
-  opacity: 0;
-  animation: intro-fade 0.4s ease-out 1.3s forwards;
+  pointer-events: none;
 }
-.intro-board span:first-child { font-size: 16px; font-weight: 700; }
-.intro-board span:last-child { font-size: 12px; color: #d9962a; }
+
+/* Sombra suave tras el bloque central: las líneas de cal no cruzan el texto */
+.intro-center::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(560px, 130vw);
+  height: min(520px, 90vh);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse closest-side, rgba(3, 12, 6, 0.62), rgba(3, 12, 6, 0.35) 55%, transparent);
+  opacity: 0;
+  animation: intro-fade 1s ease-out 2.2s forwards;
+}
+.intro-center > * { position: relative; }
+
+/* Logo 1 X 2 (icon.svg): tres casillas del boleto; la X se marca en amarillo, como un pronóstico */
+.intro-logo { display: flex; gap: 12px; }
+.ic {
+  width: min(76px, 20vw);
+  aspect-ratio: 2 / 3;
+  display: grid;
+  place-items: center;
+  background: #0c171c;
+  border: 3px solid #2b4851;
+  border-radius: 9px;
+  color: #e9f0ec;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: min(58px, 15vw);
+  line-height: 1;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  animation: intro-card 0.6s ease-out both;
+}
+.ic:nth-child(1) { animation-delay: 2.5s; }
+.ic:nth-child(2) { animation-delay: 2.7s; }
+.ic:nth-child(3) { animation-delay: 2.9s; }
+.ic.x { animation: intro-card 0.6s ease-out 2.7s both, intro-pick 0.9s ease-out 3.6s both; }
+@keyframes intro-card {
+  from { opacity: 0; transform: translateY(20px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-pick {
+  0% { background: #0c171c; border-color: #2b4851; color: #e9f0ec; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
+  100% { background: #ffd23f; border-color: #ffd23f; color: #1a1500; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 34px rgba(255, 210, 63, 0.5); }
+}
+
+/* Marca, como en la cabecera de la app */
+.intro-word {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  animation: intro-rise 0.7s ease-out 3.3s both;
+}
+.intro-word::before { content: '\26BD\FE0E'; margin-right: 8px; font-size: 0.85em; vertical-align: 2px; }
+
+/* Jornada: el número grande de la cabecera (.jlabel / .jnum) y la cuenta atrás */
+.intro-info {
+  min-height: 136px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  animation: intro-rise 0.7s ease-out 4s both;
+}
+.intro-j { display: flex; align-items: baseline; gap: 12px; }
+.intro-j .jl {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+.intro-j .jn {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 84px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: #ffd84d;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 0, 0, 0.65);
+}
+.intro-info p {
+  margin: 0;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
 
 .intro-skip {
   position: absolute;
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-body), system-ui, sans-serif;
   font-size: 12px;
-  color: #6f8f79;
+  color: rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   opacity: 0;
-  animation: intro-fade 0.4s ease-out 1.2s forwards;
+  animation: intro-fade 0.5s ease-out 1.6s forwards;
+}
+@keyframes intro-fade { to { opacity: 1; } }
+
+/* Pantallas bajas (móvil en horizontal): todo un poco más pequeño para que quepa con aire */
+@media (max-height: 480px) {
+  .intro-center { gap: 10px; }
+  .ic { width: 52px; font-size: 38px; border-width: 2.5px; border-radius: 7px; }
+  .intro-logo { gap: 9px; }
+  .intro-word { font-size: 24px; }
+  .intro-info { min-height: 86px; gap: 4px; }
+  .intro-j .jl { font-size: 20px; }
+  .intro-j .jn { font-size: 54px; }
+  .intro-info p { font-size: 13px; }
+  .intro-center::before { height: 96vh; }
 }
