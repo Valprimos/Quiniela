@@ -1132,16 +1132,25 @@ export default function Quiniela() {
     };
   }, [competition, md, load, anyLive, data?.jornadaComplete]);
 
-  // Avisa a la intro de estadio (Intro.tsx) de la jornada y del próximo partido, para su marcador
+  // Avisa a la intro de estadio (Intro.tsx) de la jornada y del próximo partido, para su boleto
   useEffect(() => {
     if (!data) return;
     const t = Date.now();
-    const next =
-      [...data.matches, ...(data.specials ?? []), ...(data.upcoming ?? [])]
-        .map((m) => new Date(m.utcDate).getTime())
-        .filter((x) => x > t)
-        .sort((a, b) => a - b)[0] ?? null;
-    const detail = { season: data.season, matchday: data.currentMatchday, next, live: data.liveCount };
+    const upcoming = [...data.matches, ...(data.specials ?? []), ...(data.upcoming ?? [])]
+      .filter((m) => new Date(m.utcDate).getTime() > t)
+      .sort((x, y) => new Date(x.utcDate).getTime() - new Date(y.utcDate).getTime())[0];
+    const detail = {
+      season: data.season,
+      matchday: data.currentMatchday,
+      live: data.liveCount,
+      next: upcoming
+        ? {
+            at: new Date(upcoming.utcDate).getTime(),
+            home: { name: upcoming.home.name, crest: upcoming.home.crest },
+            away: { name: upcoming.away.name, crest: upcoming.away.crest },
+          }
+        : null,
+    };
     (window as unknown as { __quinielaIntro?: typeof detail }).__quinielaIntro = detail;
     window.dispatchEvent(new CustomEvent('quiniela:intro-data', { detail }));
   }, [data]);

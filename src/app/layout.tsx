@@ -33,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
+        <noscript dangerouslySetInnerHTML={{ __html: '<style>.intro{display:none}</style>' }} />
       </head>
       <body>
         <Intro />

@@ -1,7 +1,9 @@
 /* ===== Intro de estadio (ver components/Intro.tsx) =====
    Usa lo que ya hay en la app: el campo nocturno (theme-field.css), las torres de luz del easter egg
-   (focos.css, con su parpadeo foco-on), el logo 1 X 2 (icon.svg) y el número grande de la jornada.
-   Siempre es de noche, también con el modo claro: por eso lleva su propia paleta. */
+   (focos.css, con su parpadeo foco-on), el logo 1 X 2 (icon.svg), el número grande de la jornada y el
+   boleto (papel oscuro con aro de tiza y raya discontinua, como en el login y las pestañas).
+   Siempre es de noche, también con el modo claro: por eso lleva su propia paleta.
+   No se quita sola: la cierra el toque de la persona (introInitScript añade .out y luego data-intro="skip"). */
 
 .intro {
   --intro-pitch-p: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 740 1110%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.24%22 stroke-width=%223.2%22 stroke-linejoin=%22round%22%3E%3Crect x=%2230.0%22 y=%2230.0%22 width=%22680.0%22 height=%221050.0%22/%3E%3Cline x1=%2230.0%22 y1=%22555.0%22 x2=%22710.0%22 y2=%22555.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22555.0%22 r=%2291.5%22/%3E%3Ccircle cx=%22370.0%22 cy=%22555.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Crect x=%22168.4%22 y=%2230.0%22 width=%22403.2%22 height=%22165.0%22/%3E%3Crect x=%22278.4%22 y=%2230.0%22 width=%22183.2%22 height=%2255.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22140.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M296.9 195.0 A91.5 91.5 0 0 0 443.1 195.0%22/%3E%3Crect x=%22168.4%22 y=%22915.0%22 width=%22403.2%22 height=%22165.0%22/%3E%3Crect x=%22278.4%22 y=%221025.0%22 width=%22183.2%22 height=%2255.0%22/%3E%3Ccircle cx=%22370.0%22 cy=%22970.0%22 r=%224%22 fill=%22%23fff%22 stroke=%22none%22/%3E%3Cpath d=%22M296.9 915.0 A91.5 91.5 0 0 1 443.1 915.0%22/%3E%3Cpath d=%22M40.0 30.0 A10 10 0 0 1 30.0 40.0%22/%3E%3Cpath d=%22M700.0 30.0 A10 10 0 0 0 710.0 40.0%22/%3E%3Cpath d=%22M40.0 1080.0 A10 10 0 0 0 30.0 1070.0%22/%3E%3Cpath d=%22M700.0 1080.0 A10 10 0 0 1 710.0 1070.0%22/%3E%3C/g%3E%3C/svg%3E");
@@ -13,16 +15,14 @@
   cursor: pointer;
   background: #0b2616;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.65s ease;
-  /* Sin JavaScript (o si tarda en cargar) se retira sola */
-  animation: intro-fallback 0.65s ease 7.5s forwards;
+  transition: opacity 0.65s ease, visibility 0s linear 0s;
 }
-.intro.out { opacity: 0; pointer-events: none; }
+/* Al cerrar: se desvanece y, pasado el desvanecimiento, queda oculta por CSS (sin depender de temporizadores) */
+.intro.out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.65s ease, visibility 0s linear 0.65s; }
 html[data-intro='skip'] .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
-@keyframes intro-fallback { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
-/* Campo de noche: el mismo césped a rayas y líneas de cal que el fondo de la app, con los focos apagados */
+/* ---------- Campo de noche ---------- */
 .intro-field {
   position: absolute;
   inset: 0;
@@ -52,16 +52,16 @@ html[data-intro='skip'] .intro { display: none; }
 }
 @keyframes intro-uncover { to { opacity: 0; } }
 
-/* Torres de luz: las de focos.css (cabeza de lámparas, cono y césped iluminado), en las cuatro esquinas.
-   Se encienden una a una con el mismo parpadeo foco-on del easter egg. */
-.intro .focos.intro-focos {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: block;
+/* ---------- Torres de luz (las de focos.css) ----------
+   Se encienden una a una con el parpadeo foco-on del easter egg y después "respiran" despacio. */
+.intro .focos.intro-focos { position: absolute; inset: 0; z-index: 0; display: block; }
+.intro .focos i {
+  transition: none;
+  animation: foco-on 1.5s linear both, intro-breathe 7s ease-in-out infinite alternate;
+  animation-delay: var(--d), calc(var(--d) + 2.2s);
 }
-.intro .focos i { transition: none; animation: foco-on 1.5s linear var(--d) both; }
 .intro .focos .lit { transition: none; animation: foco-on 1.5s linear 1.2s both; }
+@keyframes intro-breathe { from { opacity: 1; } to { opacity: 0.8; } }
 .intro .focos i:nth-of-type(1) { display: block; left: 7%; top: 0; --a: 158deg; }
 .intro .focos i:nth-of-type(2) { display: block; left: 93%; top: 0; --a: 202deg; }
 .intro .focos i:nth-of-type(3) { display: block; left: 7%; top: 99%; --a: 22deg; }
@@ -73,123 +73,240 @@ html[data-intro='skip'] .intro { display: none; }
   .intro .focos i:nth-of-type(4) { left: 97%; top: 98%; --a: 304deg; }
 }
 
-/* Centro: logo, marca y jornada */
+/* Motas de polvo que suben por la luz */
+.intro-motes { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.intro-motes b {
+  position: absolute;
+  bottom: -8px;
+  border-radius: 50%;
+  background: rgba(255, 244, 200, 0.85);
+  box-shadow: 0 0 6px rgba(255, 244, 200, 0.7);
+  opacity: 0;
+  animation: intro-mote linear infinite;
+}
+@keyframes intro-mote {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15% { opacity: 0.55; }
+  85% { opacity: 0.35; }
+  100% { transform: translate3d(14px, -108vh, 0); opacity: 0; }
+}
+
+/* ---------- Centro ---------- */
 .intro-center {
   position: absolute;
   inset: 0;
   z-index: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  padding: 0 20px;
-  text-align: center;
-  pointer-events: none;
+  padding: 16px;
+  overflow-y: auto;
 }
 
-/* Sombra suave tras el bloque central: las líneas de cal no cruzan el texto */
-.intro-center::before {
+/* Boleto: papel oscuro, aro de tiza y una luz que cae desde arriba */
+.intro-card {
+  position: relative;
+  width: min(348px, 90vw);
+  margin: auto;
+  padding: 24px 22px 22px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(255, 210, 63, 0.08), rgba(255, 210, 63, 0) 34%), #0c171c;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24), 0 26px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  cursor: default;
+  opacity: 0;
+  animation: intro-card-in 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s both;
+}
+@keyframes intro-card-in {
+  from { opacity: 0; transform: translateY(36px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+/* Un destello que cruza el boleto una vez, al aparecer */
+.intro-card::after {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(560px, 130vw);
-  height: min(520px, 90vh);
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse closest-side, rgba(3, 12, 6, 0.62), rgba(3, 12, 6, 0.35) 55%, transparent);
-  opacity: 0;
-  animation: intro-fade 1s ease-out 2.2s forwards;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.13) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  animation: intro-sheen 1.4s ease-out 3.1s both;
 }
-.intro-center > * { position: relative; }
+@keyframes intro-sheen { to { background-position: -40% 0; } }
 
 /* Logo 1 X 2 (icon.svg): tres casillas del boleto; la X se marca en amarillo, como un pronóstico */
-.intro-logo { display: flex; gap: 12px; }
+.intro-logo { display: flex; justify-content: center; gap: 10px; }
 .ic {
-  width: min(76px, 20vw);
+  width: min(62px, 17vw);
   aspect-ratio: 2 / 3;
   display: grid;
   place-items: center;
   background: #0c171c;
   border: 3px solid #2b4851;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #e9f0ec;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 700;
-  font-size: min(58px, 15vw);
+  font-size: min(46px, 12.5vw);
   line-height: 1;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
   opacity: 0;
-  animation: intro-card 0.6s ease-out both;
+  animation: intro-ic 0.6s ease-out both;
 }
-.ic:nth-child(1) { animation-delay: 2.5s; }
-.ic:nth-child(2) { animation-delay: 2.7s; }
-.ic:nth-child(3) { animation-delay: 2.9s; }
-.ic.x { animation: intro-card 0.6s ease-out 2.7s both, intro-pick 0.9s ease-out 3.6s both; }
-@keyframes intro-card {
-  from { opacity: 0; transform: translateY(20px) scale(0.94); }
+.ic:nth-child(1) { animation-delay: 2.6s; }
+.ic:nth-child(2) { animation-delay: 2.8s; }
+.ic:nth-child(3) { animation-delay: 3s; }
+.ic.x { animation: intro-ic 0.6s ease-out 2.8s both, intro-pick 0.9s ease-out 3.6s both, intro-glow 3.2s ease-in-out 4.6s infinite alternate; }
+@keyframes intro-ic {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
   to { opacity: 1; transform: none; }
 }
 @keyframes intro-pick {
-  0% { background: #0c171c; border-color: #2b4851; color: #e9f0ec; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
-  100% { background: #ffd23f; border-color: #ffd23f; color: #1a1500; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 34px rgba(255, 210, 63, 0.5); }
+  0% { background: #0c171c; border-color: #2b4851; color: #e9f0ec; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); }
+  100% { background: #ffd23f; border-color: #ffd23f; color: #1a1500; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 210, 63, 0.45); }
+}
+@keyframes intro-glow {
+  from { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 210, 63, 0.3); }
+  to { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 44px rgba(255, 210, 63, 0.6); }
 }
 
 /* Marca, como en la cabecera de la app */
 .intro-word {
+  margin-top: 14px;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 700;
-  font-size: 32px;
+  font-size: 30px;
   letter-spacing: 0.02em;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   opacity: 0;
-  animation: intro-rise 0.7s ease-out 3.3s both;
+  animation: intro-rise 0.7s ease-out 3.2s both;
 }
 .intro-word::before { content: '\26BD\FE0E'; margin-right: 8px; font-size: 0.85em; vertical-align: 2px; }
-
-/* Jornada: el número grande de la cabecera (.jlabel / .jnum) y la cuenta atrás */
-.intro-info {
-  min-height: 136px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  opacity: 0;
-  animation: intro-rise 0.7s ease-out 4s both;
-}
-.intro-j { display: flex; align-items: baseline; gap: 12px; }
-.intro-j .jl {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 26px;
-  font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-}
-.intro-j .jn {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 84px;
-  line-height: 0.9;
-  font-weight: 700;
-  color: #ffd84d;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 0, 0, 0.65);
-}
-.intro-info p {
-  margin: 0;
-  font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 15px;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-}
 @keyframes intro-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
+/* ---------- Datos: se despliegan dentro del boleto ---------- */
+.intro-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.85s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.intro-more.on { grid-template-rows: 1fr; }
+.intro-more-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 0.6s ease 0.25s; }
+.intro-more.on .intro-more-in { opacity: 1; }
+
+/* Raya discontinua de boleto (como la de los partidos) */
+.intro-rule { margin: 18px 0 14px; border-top: 1px dashed #2b4851; }
+
+/* Jornada: el número grande de la cabecera (.jlabel / .jnum) */
+.intro-j { display: flex; justify-content: center; align-items: baseline; gap: 12px; }
+.intro-j .jl {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: #e9f0ec;
+}
+.intro-j .jn {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 68px;
+  line-height: 0.9;
+  font-weight: 700;
+  color: #ffd84d;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 210, 63, 0.22);
+}
+
+.intro-next { margin-top: 16px; }
+.intro-cap {
+  margin: 0 0 10px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #93aaa8;
+}
+.intro-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; }
+.it { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
+.it img, .it-empty { width: 44px; height: 44px; object-fit: contain; }
+.it-name {
+  max-width: 100%;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #e9f0ec;
+  overflow-wrap: anywhere;
+}
+.intro-vs { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; min-width: 56px; }
+.intro-vs b { font-family: var(--font-display), system-ui, sans-serif; font-size: 20px; font-weight: 700; color: #ffd23f; }
+.intro-vs span { font-family: var(--font-body), system-ui, sans-serif; font-size: 12px; color: #93aaa8; white-space: nowrap; }
+
+/* Cuenta atrás: avanza cada segundo; cada cifra con ancho fijo para que no baile */
+.intro-count { margin-top: 14px; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
+.cd { display: inline-flex; align-items: baseline; gap: 3px; }
+.cd b {
+  display: inline-block;
+  min-width: 1.15em;
+  text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  color: #e9f0ec;
+}
+.cd i { font-style: normal; font-family: var(--font-body), system-ui, sans-serif; font-size: 12px; color: #93aaa8; }
+.cd-now { font-family: var(--font-display), system-ui, sans-serif; font-size: 30px; font-weight: 700; color: #ffd23f; }
+
+.intro-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e9f0ec;
+}
+.intro-live i { width: 9px; height: 9px; border-radius: 50%; background: #ff5a5a; box-shadow: 0 0 0 0 rgba(255, 90, 90, 0.6); animation: intro-live 1.6s ease-out infinite; }
+@keyframes intro-live { to { box-shadow: 0 0 0 10px rgba(255, 90, 90, 0); } }
+
+/* ---------- Entrar: el botón principal de la app ---------- */
+.intro-enter {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #ffd23f;
+  color: #1a1500;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  animation: intro-rise 0.7s ease-out 4.5s both;
+}
+/* Un aro suave que invita a tocar */
+.intro-enter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.55);
+  animation: intro-ping 2.4s ease-out 5.4s infinite;
+}
+@keyframes intro-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.55); } 70%, 100% { box-shadow: 0 0 0 14px rgba(255, 210, 63, 0); } }
+.intro-enter:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Pista para saltar mientras la animación aún no ha terminado */
 .intro-skip {
   position: absolute;
   z-index: 1;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   text-align: center;
@@ -198,19 +315,52 @@ html[data-intro='skip'] .intro { display: none; }
   color: rgba(255, 255, 255, 0.7);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   opacity: 0;
-  animation: intro-fade 0.5s ease-out 1.6s forwards;
+  pointer-events: none;
+  animation: intro-hint 3s ease-in-out 1.4s both;
 }
-@keyframes intro-fade { to { opacity: 1; } }
+@keyframes intro-hint { 0% { opacity: 0; } 18%, 78% { opacity: 1; } 100% { opacity: 0; } }
 
-/* Pantallas bajas (móvil en horizontal): todo un poco más pequeño para que quepa con aire */
-@media (max-height: 480px) {
-  .intro-center { gap: 10px; }
-  .ic { width: 52px; font-size: 38px; border-width: 2.5px; border-radius: 7px; }
-  .intro-logo { gap: 9px; }
-  .intro-word { font-size: 24px; }
-  .intro-info { min-height: 86px; gap: 4px; }
+/* ---------- Pantallas bajas (móviles pequeños) ---------- */
+@media (max-height: 700px) {
+  .intro-card { padding: 18px 20px 18px; }
+  .ic { width: min(52px, 15vw); font-size: min(38px, 11vw); }
+  .intro-word { margin-top: 10px; font-size: 26px; }
+  .intro-rule { margin: 13px 0 10px; }
   .intro-j .jl { font-size: 20px; }
   .intro-j .jn { font-size: 54px; }
-  .intro-info p { font-size: 13px; }
-  .intro-center::before { height: 96vh; }
+  .intro-next { margin-top: 10px; }
+  .intro-cap { margin-bottom: 7px; }
+  .it img, .it-empty { width: 34px; height: 34px; }
+  .it-name { font-size: 12px; }
+  .intro-count { margin-top: 9px; }
+  .cd b { font-size: 29px; }
+  .intro-enter { height: 46px; margin-top: 14px; font-size: 21px; }
+}
+
+/* ---------- Móvil en horizontal: boleto ancho, logo a la izquierda y datos a la derecha ---------- */
+@media (max-height: 480px) {
+  .intro-center { padding: 10px; }
+  .intro-card {
+    width: min(660px, 92vw);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 28px;
+    align-items: center;
+    padding: 16px 24px;
+  }
+  .intro-head { grid-column: 1; grid-row: 1 / span 2; }
+  .intro-more { grid-column: 2; grid-row: 1; }
+  .intro-enter { grid-column: 2; grid-row: 2; margin-top: 12px; height: 42px; font-size: 20px; }
+  .ic { width: 54px; font-size: 40px; }
+  .intro-rule { display: none; }
+  .intro-j { justify-content: flex-start; }
+  .intro-j .jn { font-size: 46px; }
+  .intro-next { margin-top: 6px; }
+  .intro-cap { display: none; }
+  .intro-teams { align-items: center; }
+  .it { flex-direction: row; gap: 8px; }
+  .it img, .it-empty { width: 28px; height: 28px; }
+  .intro-vs { padding-top: 0; min-width: 48px; }
+  .intro-count { margin-top: 6px; justify-content: flex-start; }
+  .cd b { font-size: 26px; }
 }
