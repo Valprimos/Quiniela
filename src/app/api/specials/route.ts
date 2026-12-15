@@ -4,26 +4,35 @@ import { getSession } from '@/lib/session';
 import { currentSeason } from '@/lib/season';
 import { SPECIAL_COMPETITION } from '@/lib/competitions';
 import { pointsForPrediction, resultOf } from '@/lib/scoring';
+import { getScoring } from '@/lib/scoringServer';
 
 export const dynamic = 'force-dynamic';
 
-// Historial de partidos especiales ya terminados de esta temporada (también los que se han ocultado de
+// Historial de partidos especiales ya jugados de esta temporada (también los que se han ocultado de
 // Pronósticos): resultado, tu jugada y, al desplegar, la de cada jugador con sus puntos.
+// Salen también los que pasaron hace horas y no tienen el resultado puesto ("sin resultado"), para que
+// ninguno desaparezca en silencio por no haberse marcado como terminado.
+const STALE_AFTER_MS = 6 * 3600e3;
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
   const supabase = db();
+  const scoring = await getScoring(session.gid);
 
   const { data: matches, error } = await supabase
     .from('matches')
     .select('id,stage,utc_date,status,home_name,away_name,home_crest,away_crest,home_score,away_score')
     .eq('competition', SPECIAL_COMPETITION)
     .eq('season', currentSeason())
-    .eq('status', 'FINISHED')
     .order('utc_date', { ascending: false })
     .limit(100);
   if (error) return NextResponse.json({ error: 'No se pudo leer el historial.' }, { status: 500 });
-  const finished = (matches ?? []).filter((m) => m.home_score != null && m.away_score != null);
+  const cutoff = Date.now() - STALE_AFTER_MS;
+  const finished = (matches ?? []).filter((m) => {
+    if (['CANCELLED', 'CANCELED'].includes(m.status)) return false;
+    if (m.status === 'FINISHED' && m.home_score != null && m.away_score != null) return true;
+    return new Date(m.utc_date).getTime() <= cutoff; // pasado y sin resultado
+  });
   if (!finished.length) return NextResponse.json({ items: [] });
 
   // La foto de perfil es opcional: si aún no se ha ejecutado la migración, se piden los jugadores sin ella
@@ -60,6 +69,7 @@ export async function GET() {
             awayScore: m.away_score,
             plenoHome: p.pleno_home,
             plenoAway: p.pleno_away,
+            scoring,
           }),
         };
       })
@@ -70,8 +80,9 @@ export async function GET() {
       utcDate: m.utc_date as string,
       home: { name: m.home_name as string, crest: (m.home_crest as string | null) ?? null },
       away: { name: m.away_name as string, crest: (m.away_crest as string | null) ?? null },
-      homeScore: m.home_score as number,
-      awayScore: m.away_score as number,
+      homeScore: (m.home_score as number | null) ?? null,
+      awayScore: (m.away_score as number | null) ?? null,
+      finished: result != null,
       result,
       plays,
       noPlay: players.length - plays.length,

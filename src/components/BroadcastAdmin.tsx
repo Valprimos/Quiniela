@@ -16,7 +16,7 @@ type Info = { configured: boolean; devices: number; players: number; mine: numbe
 
 // Textos a elegir. {local}, {visitante}, {dia}, {hora} y {marcador} se rellenan con el partido especial elegido.
 const PRESETS: { id: string; label: string; title: string; body: string }[] = [
-  { id: 'nuevo', label: 'Partido especial nuevo', title: '⭐ Partido especial', body: '{local} – {visitante}, {dia} a las {hora}. Elige 1X2 (1 punto) o marcador exacto (3 puntos).' },
+  { id: 'nuevo', label: 'Partido especial nuevo', title: '⭐ Partido especial', body: '{local} – {visitante}, {dia} a las {hora}. Elige 1X2 o marcador exacto.' },
   { id: 'ultima', label: 'Última llamada', title: 'Última llamada', body: 'Se acerca {local} – {visitante} ({hora}). Si aún no has pronosticado, es ahora.' },
   { id: 'resultado', label: 'Ya hay resultado', title: 'Ya hay resultado', body: '{local} {marcador} {visitante}. Entra y mira cómo queda la clasificación.' },
   { id: 'adelantados', label: 'Partidos adelantados', title: 'Partidos adelantados', body: 'Hay partidos de otra jornada que se juegan antes. Entra y pronostica.' },

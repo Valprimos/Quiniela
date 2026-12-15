@@ -10,6 +10,7 @@ import { COMPETITIONS, SPECIAL_COMPETITION, isCompetitionCode, specialVisible, S
 import { soonestCompetition } from '@/lib/defaultCompetition';
 import { reconcilePleno } from '@/lib/pleno';
 import { fetchAll } from '@/lib/paging';
+import { getScoring } from '@/lib/scoringServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,8 @@ export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
 
+  // Los puntos de esta pandilla (se piden a la vez que la sincronización)
+  const scoringPromise = getScoring(session.gid);
   const syncResult = await syncIfStale();
 
   const supabase = db();
@@ -111,6 +114,7 @@ export async function GET(req: NextRequest) {
 
   // Calcula los puntos desde los resultados y pronósticos actuales con la misma
   // regla que Estadísticas. Así un player_points desactualizado no altera la tabla.
+  const scoring = await scoringPromise;
   const finishedAllMatches = allSeasonMatches.filter(isFinished);
   const finishedById = new Map(finishedAllMatches.map((m) => [m.id, m]));
   const finishedAllIds = finishedAllMatches.map((m) => m.id);
@@ -160,8 +164,9 @@ export async function GET(req: NextRequest) {
       awayScore: m.away_score,
       plenoHome: p.pleno_home,
       plenoAway: p.pleno_away,
+      scoring,
     });
-    const maxPts = maxPointsFor({ isPleno: m.is_pleno === true, isSpecial, plenoHome: p.pleno_home });
+    const maxPts = maxPointsFor({ isPleno: m.is_pleno === true, isSpecial, plenoHome: p.pleno_home, scoring });
     combined.set(p.player_id, (combined.get(p.player_id) ?? 0) + pts);
     combinedMaxPts.set(p.player_id, (combinedMaxPts.get(p.player_id) ?? 0) + maxPts);
     const comp = byCompetition.get(m.competition) ?? new Map<string, number>();
@@ -191,6 +196,13 @@ export async function GET(req: NextRequest) {
     .filter((m) => specialVisible({ utc_date: m.utc_date, finished: isFinished(m) }, extras.get(m.id), nowTs))
     .sort(byKickoff);
   const specialFinished = allSeasonMatches.filter((m) => m.competition === SPECIAL_COMPETITION && isFinished(m)).length;
+  // Jugados (terminados, o ya pasados hace horas sin resultado): los que enseña el historial de partidos especiales
+  const specialPast = allSeasonMatches.filter(
+    (m) =>
+      m.competition === SPECIAL_COMPETITION &&
+      !['CANCELLED', 'CANCELED'].includes(m.status) &&
+      (isFinished(m) || new Date(m.utc_date).getTime() <= Date.now() - 6 * 3600e3)
+  ).length;
 
   // ---- Próximos partidos: partidos de OTRA jornada de la MISMA competición que se juegan despegados de su
   // jornada y dentro del tramo de la jornada que se está viendo (adelantados o aplazados). Ejemplo: la 23 se
@@ -337,6 +349,7 @@ export async function GET(req: NextRequest) {
         awayScore: m.away_score,
         plenoHome: p.pleno_home,
         plenoAway: p.pleno_away,
+        scoring,
       });
       if (!pts) continue;
       addTo(liveCombinedPts, p.player_id, pts);
@@ -355,12 +368,12 @@ export async function GET(req: NextRequest) {
 
   // Máximo de puntos que podía sacar cada jugador según sus PROPIOS pronósticos sobre
   // partidos ya terminados (no el total de partidos de la competición, que puede incluir
-  // partidos de antes de que ese jugador empezara a jugar). Un pleno al 15 vale 3, el resto 1.
+  // partidos de antes de que ese jugador empezara a jugar). Lo que vale cada cosa lo define la pandilla (scoringConfig.ts).
   const jornadaMaxPts = new Map<string, number>();
   for (const m of matches) {
     if (!m.result) continue;
     for (const c of preds.filter((p) => p.match_id === m.id)) {
-      jornadaMaxPts.set(c.player_id, (jornadaMaxPts.get(c.player_id) ?? 0) + (m.isPleno ? 3 : 1));
+      jornadaMaxPts.set(c.player_id, (jornadaMaxPts.get(c.player_id) ?? 0) + (m.isPleno ? scoring.pleno : scoring.sign));
     }
   }
 
@@ -446,6 +459,8 @@ export async function GET(req: NextRequest) {
     specials,
     upcoming,
     specialFinished,
+    specialPast,
+    scoring,
     finished: matches.filter((m) => m.result).length,
     finishedTotal: allMatches.filter(isFinished).length,
     finishedTotalCombined,

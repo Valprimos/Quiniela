@@ -1,5 +1,6 @@
 import { MatchLite, isFinished } from './league';
 import { Pick, pointsForPrediction, resultOf } from './scoring';
+import { DEFAULT_SCORING, type ScoringConfig } from './scoringConfig';
 
 // Índice de suerte: puntos reales menos puntos "esperados" según el xG de cada partido.
 //
@@ -65,8 +66,10 @@ export function computeLuck(input: {
   xg: Map<number, Xg>;
   preds: { player_id: string; match_id: number; pick: string; pleno_home?: number | null; pleno_away?: number | null }[];
   players: { id: string; name: string; avatar?: number | null }[];
+  scoring?: ScoringConfig; // los puntos de la pandilla (por defecto, los de siempre)
 }): LuckDTO {
   const { matches, xg, preds, players } = input;
+  const scoring = input.scoring ?? DEFAULT_SCORING;
   const finished = matches.filter(isFinished);
   const usable = new Map<number, { result: Pick; p: Record<Pick, number>; match: MatchLite; xg: Xg }>();
   for (const m of finished) {
@@ -86,14 +89,14 @@ export function computeLuck(input: {
     const plenoHome = pr.pleno_home ?? null;
     const plenoAway = pr.pleno_away ?? null;
     a.real += pointsForPrediction({ result: u.result, pick: pr.pick, isPleno: m.is_pleno === true,
-      homeScore: m.home_score, awayScore: m.away_score, plenoHome, plenoAway });
+      homeScore: m.home_score, awayScore: m.away_score, plenoHome, plenoAway, scoring });
     if (m.is_pleno && plenoHome != null && plenoAway != null) {
-      // Pleno al 15: tres puntos solo si se acierta el marcador exacto.
+      // Pleno al 15: sus puntos solo si se acierta el marcador exacto.
       const factorial = (n: number) => { let v = 1; for (let k = 2; k <= n; k++) v *= k; return v; };
       const poisson = (lambda: number, k: number) => Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k);
-      a.expected += 3 * poisson(u.xg.h, plenoHome) * poisson(u.xg.a, plenoAway);
+      a.expected += scoring.pleno * poisson(u.xg.h, plenoHome) * poisson(u.xg.a, plenoAway);
     } else {
-      a.expected += u.p[pr.pick as Pick];
+      a.expected += u.p[pr.pick as Pick] * scoring.sign;
     }
   }
 

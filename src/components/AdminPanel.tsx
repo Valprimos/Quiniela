@@ -8,6 +8,9 @@ import XgAdmin from './XgAdmin';
 import SeasonAdmin from './SeasonAdmin';
 import SpecialAdmin from './SpecialAdmin';
 import BroadcastAdmin from './BroadcastAdmin';
+import ScoringAdmin from './ScoringAdmin';
+import { useScoring } from './ScoringContext';
+import { pts as ptsText } from '@/lib/scoringConfig';
 
 type TeamNameGroup = { key: string; names: string[]; seasons: number[]; matches: number };
 
@@ -184,6 +187,7 @@ function PredictionEditor({
   players: Player[];
   onChanged: () => void;
 }) {
+  const scoring = useScoring();
   const [playerId, setPlayerId] = useState('');
   const [list, setList] = useState<EditMatch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -292,7 +296,7 @@ function PredictionEditor({
                 <small className={m.locked ? 'pedit-closed' : undefined}>
                   {stateLabel(m)}
                   {m.isPleno && ' · pleno al 15'}
-                  {m.isSpecial && ' · especial: 1X2 (1 pt) o marcador (3 pts)'}
+                  {m.isSpecial && ` · especial: 1X2 (${ptsText(scoring.specialSign)}) o marcador (${ptsText(scoring.specialExact)})`}
                 </small>
               </div>
               {m.isPleno || m.isSpecial ? (
@@ -849,7 +853,7 @@ function SyncPanel() {
   );
 }
 
-type Tool = 'jugadores' | 'resultados' | 'pronosticos' | 'pendientes' | 'pleno' | 'sync' | 'jornada' | 'temporada' | 'historial' | 'copia' | 'equipos' | 'xg' | 'predicciones' | 'especiales' | 'avisos';
+type Tool = 'jugadores' | 'resultados' | 'pronosticos' | 'pendientes' | 'pleno' | 'sync' | 'jornada' | 'temporada' | 'historial' | 'copia' | 'equipos' | 'xg' | 'predicciones' | 'especiales' | 'avisos' | 'puntuacion';
 const TOOLS: { id: Tool; title: string; hint: string }[] = [
   { id: 'jugadores', title: 'Jugadores y PIN', hint: 'Cambiar PIN, dar admin, expulsar' },
   { id: 'resultados', title: 'Resultados', hint: 'Corregir el resultado de un partido' },
@@ -858,6 +862,7 @@ const TOOLS: { id: Tool; title: string; hint: string }[] = [
   { id: 'pronosticos', title: 'Pronósticos', hint: 'Poner o cambiar lo de un jugador' },
   { id: 'pendientes', title: 'Sin pronosticar', hint: 'Ver quién falta en una jornada' },
   { id: 'pleno', title: 'Pleno al 15', hint: 'Elegir a mano o corregir jornadas' },
+  { id: 'puntuacion', title: 'Puntuación', hint: 'Elegir cuánto suma cada cosa' },
   { id: 'predicciones', title: 'Predicciones de temporada', hint: 'Cierre, tramos y premios' },
   { id: 'sync', title: 'Sincronización', hint: 'Ver y forzar la actualización de resultados' },
   { id: 'jornada', title: 'Bloquear jornada', hint: 'Cerrar o abrir los pronósticos' },
@@ -1147,6 +1152,8 @@ export default function AdminPanel({
       {tool === 'especiales' && <SpecialAdmin onChanged={onChanged} />}
 
       {tool === 'avisos' && <BroadcastAdmin />}
+
+      {tool === 'puntuacion' && <ScoringAdmin onChanged={onChanged} />}
 
       {tool === 'predicciones' && <SeasonAdmin onChanged={onChanged} />}
 

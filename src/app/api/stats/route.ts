@@ -6,6 +6,7 @@ import { fetchAll } from '@/lib/paging';
 import { MatchLite, buildLiga, isFinished } from '@/lib/league';
 import { computeStats } from '@/lib/stats';
 import { computeLuck, Xg } from '@/lib/luck';
+import { getScoring } from '@/lib/scoringServer';
 import { COMPETITIONS, isCompetitionCode } from '@/lib/competitions';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
   const codes: string[] = combined ? COMPETITIONS.map((c) => c.code) : [competition];
 
   const supabase = db();
+  const scoring = await getScoring(session.gid);
   const matches = await fetchAll<MatchLite>((from, to) =>
     supabase
       .from('matches')
@@ -92,7 +94,8 @@ export async function GET(req: NextRequest) {
       players: playerRows,
       // La clasificación real solo tiene sentido dentro de una competición
       liga: combined ? [] : buildLiga(matches.filter((m) => m.matchday < 100)),
+      scoring,
     }),
-    luck: computeLuck({ matches, xg, preds: groupPreds, players: playerRows }),
+    luck: computeLuck({ matches, xg, preds: groupPreds, players: playerRows, scoring }),
   });
 }

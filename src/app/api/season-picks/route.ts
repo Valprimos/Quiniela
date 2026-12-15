@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { currentSeason } from '@/lib/season';
-import { AWARDS, AWARD_KEYS, CHAMPIONS_PICKS, INDIVIDUAL_AWARD_KEYS, cleanName, maxPoints, sameTeam, scoreAwards, scoreChampions, scoreRanking } from '@/lib/seasonPicks';
+import { AWARD_KEYS, CHAMPIONS_PICKS, INDIVIDUAL_AWARD_KEYS, awardsFor, championsPicksFor, cleanName, maxPoints, sameTeam, scoreAwards, scoreChampions, scoreRanking } from '@/lib/seasonPicks';
+import { getScoring } from '@/lib/scoringServer';
 import {
   effectiveOrder,
   isClosed,
@@ -98,7 +99,8 @@ export async function GET(req: NextRequest) {
   };
 
   const zones = zonesOf(settings, teams.length || 20);
-  const maxPts = maxPoints(zones, teams.length || 20);
+  const scoring = await getScoring(session.gid);
+  const maxPts = maxPoints(zones, teams.length || 20, scoring);
 
   const { data: allRows } = await supabase
     .from('season_picks')
@@ -125,10 +127,10 @@ export async function GET(req: NextRequest) {
     ? playerRows
         .map((p) => {
           const row = byPlayer.get(p.id) ?? null;
-          const r = scoreRanking(row?.ranking, real.order, zones);
+          const r = scoreRanking(row?.ranking, real.order, zones, scoring);
           const awardPicks = picksOf(row);
-          const a = scoreAwards(awardPicks, winners, aliases);
-          const champions = scoreChampions(awardPicks, winners);
+          const a = scoreAwards(awardPicks, winners, aliases, scoring);
+          const champions = scoreChampions(awardPicks, winners, scoring);
           const awardRows = [...a.rows, ...champions.rows];
           return {
             playerId: p.id,
@@ -164,8 +166,9 @@ export async function GET(req: NextRequest) {
     teams,
     zones,
     maxPoints: maxPts,
-    awardsDef: AWARDS,
-    championsPickDef: CHAMPIONS_PICKS,
+    scoring,
+    awardsDef: awardsFor(scoring),
+    championsPickDef: championsPicksFor(scoring),
     championsTeams,
     mine: {
       ranking: mine?.ranking ?? null,

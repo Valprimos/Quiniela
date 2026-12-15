@@ -1,5 +1,6 @@
 import { LigaRow, MatchLite, isFinished } from './league';
 import { Pick, pointsForPrediction, resultOf } from './scoring';
+import type { ScoringConfig } from './scoringConfig';
 import { COMPETITIONS, STAGE_LABEL, competitionDef } from './competitions';
 import type { LuckDTO } from './luck';
 
@@ -210,8 +211,9 @@ export function computeStats(input: {
   preds: { player_id: string; match_id: number; pick: string; pleno_home?: number | null; pleno_away?: number | null }[];
   players: { id: string; name: string; avatar?: number | null }[];
   liga: LigaRow[];
+  scoring?: ScoringConfig; // los puntos de la pandilla (por defecto, los de siempre)
 }): StatsDTO {
-  const { matches, preds, players, liga } = input;
+  const { matches, preds, players, liga, scoring } = input;
   // Mismo orden que el menú de competiciones (La Liga, Champions)
   const present = new Set(matches.map((m) => m.competition));
   const comps = [
@@ -359,6 +361,7 @@ export function computeStats(input: {
         awayScore: m.away_score,
         plenoHome: g?.home ?? null,
         plenoAway: g?.away ?? null,
+        scoring,
       });
       a.points += pts;
       a.pts.set(key, (a.pts.get(key) ?? 0) + pts);

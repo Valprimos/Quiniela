@@ -23,6 +23,8 @@ import AdminPanel from './AdminPanel';
 import SeasonPicks from './SeasonPicks';
 import SeasonChip, { useSeasonBrief } from './SeasonChip';
 import PinInput from './PinInput';
+import { ScoringCtx, useScoring } from './ScoringContext';
+import { DEFAULT_SCORING, pts as ptsText, type ScoringConfig } from '@/lib/scoringConfig';
 
 type Pick = '1' | 'X' | '2';
 const TABS = [
@@ -93,6 +95,9 @@ type StateDTO = {
   specials?: MatchDTO[];
   upcoming?: MatchDTO[];
   specialFinished?: number;
+  specialPast?: number; // especiales ya jugados, con o sin resultado (los del historial)
+  // Lo que suma cada cosa en esta pandilla (la define un admin en Panel de admin > Puntuación)
+  scoring?: ScoringConfig;
   syncNotice: string[] | null;
 };
 
@@ -238,6 +243,7 @@ function Consensus({ m }: { m: MatchDTO }) {
 }
 
 function PlenoSlip({ m, onSave }: { m: MatchDTO; onSave: (home: number, away: number) => void }) {
+  const scoring = useScoring();
   const [home, setHome] = useState(m.myPlenoGuess?.home?.toString() ?? '');
   const [away, setAway] = useState(m.myPlenoGuess?.away?.toString() ?? '');
 
@@ -261,7 +267,7 @@ function PlenoSlip({ m, onSave }: { m: MatchDTO; onSave: (home: number, away: nu
       <div className={`plenoslip plenoslip-done${played ? (hit ? ' pleno-hit' : ' pleno-miss') : ''}`}>
         <span className="plenolabel">Tu marcador</span>
         <span className="plenoscore">{played ? `${m.myPlenoGuess!.home}-${m.myPlenoGuess!.away}` : 'Sin jugar'}</span>
-        {played && <span className="plenopts">{hit ? '+3' : '+0'}</span>}
+        {played && <span className="plenopts">{hit ? `+${scoring.pleno}` : '+0'}</span>}
       </div>
     );
   }
@@ -435,16 +441,16 @@ function MatchRow({
   );
 }
 
-// Resultado de la jugada de un partido especial: o 1X2 (1 punto) o marcador exacto (3 puntos)
-function specialOutcome(m: MatchDTO): { label: string; pts: number | null; state: '' | 'hit' | 'miss' } {
+// Resultado de la jugada de un partido especial: o 1X2 o marcador exacto, con los puntos de la pandilla
+function specialOutcome(m: MatchDTO, scoring: ScoringConfig): { label: string; pts: number | null; state: '' | 'hit' | 'miss' } {
   const g = m.myPlenoGuess;
   if (g == null && m.myPick == null) return { label: 'Sin jugar', pts: m.result ? 0 : null, state: '' };
   if (g != null) {
     const hit = m.result != null && g.home === m.homeScore && g.away === m.awayScore;
-    return { label: `Marcador ${g.home}-${g.away}`, pts: m.result ? (hit ? 3 : 0) : null, state: m.result ? (hit ? 'hit' : 'miss') : '' };
+    return { label: `Marcador ${g.home}-${g.away}`, pts: m.result ? (hit ? scoring.specialExact : 0) : null, state: m.result ? (hit ? 'hit' : 'miss') : '' };
   }
   const hit = m.result != null && m.myPick === m.result;
-  return { label: pickLabel(m.myPick as Pick, m), pts: m.result ? (hit ? 1 : 0) : null, state: m.result ? (hit ? 'hit' : 'miss') : '' };
+  return { label: pickLabel(m.myPick as Pick, m), pts: m.result ? (hit ? scoring.specialSign : 0) : null, state: m.result ? (hit ? 'hit' : 'miss') : '' };
 }
 
 function SpecialCrest({ team }: { team: { crest: string | null } }) {
@@ -452,7 +458,7 @@ function SpecialCrest({ team }: { team: { crest: string | null } }) {
   return team.crest ? <img src={team.crest} alt="" /> : <span className="crest-empty" />;
 }
 
-// Tarjeta del partido especial: se elige UNA jugada. 1X2 vale 1 punto; marcador exacto, 3 (y entonces no hay 1X2).
+// Tarjeta del partido especial: se elige UNA jugada: 1X2 o marcador exacto (y entonces no hay 1X2). Los puntos de cada una los define la pandilla.
 function SpecialCard({
   m,
   onPick,
@@ -465,6 +471,7 @@ function SpecialCard({
   onOpenTeam: (name: string, crest: string | null) => void;
 }) {
   const openProfile = useProfile();
+  const scoring = useScoring();
   const [home, setHome] = useState(m.myPlenoGuess?.home?.toString() ?? '');
   const [away, setAway] = useState(m.myPlenoGuess?.away?.toString() ?? '');
   useEffect(() => {
@@ -474,7 +481,7 @@ function SpecialCard({
 
   const exactMode = m.myPlenoGuess != null;
   const signMode = !exactMode && m.myPick != null;
-  const out = specialOutcome(m);
+  const out = specialOutcome(m, scoring);
   const kickoff = new Date(m.utcDate);
   const hour = kickoff.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const day = kickoff.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -560,7 +567,7 @@ function SpecialCard({
           <div className={`sp-opt${signMode ? ' on' : ''}`}>
             <div className="sp-opthead">
               <span>Quién gana</span>
-              <b className="sp-pts">1 punto</b>
+              <b className="sp-pts">{ptsText(scoring.specialSign)}</b>
             </div>
             <div className="slip" role="group" aria-label={`Pronóstico 1X2: ${m.home.name} contra ${m.away.name}`}>
               {PICKS.map((p) => (
@@ -583,7 +590,7 @@ function SpecialCard({
           <div className={`sp-opt${exactMode ? ' on' : ''}`}>
             <div className="sp-opthead">
               <span>Marcador exacto</span>
-              <b className="sp-pts">3 puntos</b>
+              <b className="sp-pts">{ptsText(scoring.specialExact)}</b>
             </div>
             <div className="plenoinputs sp-inputs">
               <input
@@ -643,8 +650,9 @@ type SpecialHistoryItem = {
   utcDate: string;
   home: { name: string; crest: string | null };
   away: { name: string; crest: string | null };
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
+  finished: boolean;
   result: Pick | null;
   plays: { playerId: string; name: string; avatar: number | null; pick: string; plenoGuess: { home: number; away: number } | null; points: number }[];
   noPlay: number;
@@ -670,7 +678,7 @@ function SpecialHistory({ meId }: { meId: string }) {
       <h3 className="uphead">Partidos especiales</h3>
       {failed && <p className="muted">No se pudo cargar el historial.</p>}
       {!failed && !items && <p className="muted">Cargando…</p>}
-      {items && items.length === 0 && <p className="muted">Todavía no hay ninguno terminado.</p>}
+      {items && items.length === 0 && <p className="muted">Todavía no hay ninguno jugado.</p>}
       {items?.map((it) => {
         const mine = it.plays.find((p) => p.playerId === meId);
         return (
@@ -684,16 +692,14 @@ function SpecialHistory({ meId }: { meId: string }) {
                   <SpecialCrest team={it.home} />
                   {it.home.name}
                 </span>
-                <b className="sph-score">
-                  {it.homeScore} - {it.awayScore}
-                </b>
+                <b className="sph-score">{it.finished ? `${it.homeScore} - ${it.awayScore}` : 'Sin resultado'}</b>
                 <span className="sph-team sph-away">
                   {it.away.name}
                   <SpecialCrest team={it.away} />
                 </span>
               </span>
               <span className={`sph-mine${mine && mine.points > 0 ? ' hit' : ''}`}>
-                {mine ? `${playLabel(mine, it)} · +${mine.points}` : 'No jugaste'}
+                {mine ? (it.finished ? `${playLabel(mine, it)} · +${mine.points}` : playLabel(mine, it)) : 'No jugaste'}
               </span>
             </summary>
             <ul className="sph-plays">
@@ -704,7 +710,7 @@ function SpecialHistory({ meId }: { meId: string }) {
                     <span>{p.name}</span>
                   </button>
                   <span className="sph-play">{playLabel(p, it)}</span>
-                  <b>+{p.points}</b>
+                  {it.finished && <b>+{p.points}</b>}
                 </li>
               ))}
               {it.noPlay > 0 && <li className="sph-none">{it.noPlay === 1 ? '1 jugador no jugó' : `${it.noPlay} jugadores no jugaron`}</li>}
@@ -1009,6 +1015,7 @@ export default function Quiniela() {
   const season = useSeasonBrief(data?.me.id ?? null);
   const [showArchive, setShowArchive] = useState(false);
   const [showSpecials, setShowSpecials] = useState(false);
+  const [showSpecialsHere, setShowSpecialsHere] = useState(false); // historial de especiales desde Pronósticos
   const [teamStack, setTeamStack] = useState<{ name: string; crest: string | null }[]>([]);
   const openTeamModal = (name: string, crest: string | null) => setTeamStack([{ name, crest }]);
   const [h2h, setH2h] = useState<{ a: Team; b: Team } | null>(null);
@@ -1411,6 +1418,7 @@ export default function Quiniela() {
 
   return (
     <ProfileCtx.Provider value={openProfile}>
+    <ScoringCtx.Provider value={data.scoring ?? DEFAULT_SCORING}>
     <main className="wrap">
       <header className="top">
         <Brand>Quiniela {seasonLabel}</Brand>
@@ -1589,6 +1597,14 @@ export default function Quiniela() {
             {(data.specials ?? []).map((sm) => (
               <SpecialCard key={sm.id} m={sm} onPick={choose} onSavePleno={savePleno} onOpenTeam={openTeamModal} />
             ))}
+            {(data.specials ?? []).length > 0 && (data.specialPast ?? data.specialFinished ?? 0) > 0 && (
+              <div className="sp-prev">
+                <button type="button" className="link" aria-expanded={showSpecialsHere} onClick={() => setShowSpecialsHere((v) => !v)}>
+                  {showSpecialsHere ? 'Ocultar partidos especiales anteriores' : 'Ver partidos especiales anteriores'}
+                </button>
+              </div>
+            )}
+            {showSpecialsHere && <SpecialHistory meId={data.me.id} />}
             {data.matchday === data.currentMatchday && (data.upcoming ?? []).length > 0 && (
               <section className="upcoming" aria-label="Próximos partidos">
                 <h3 className="uphead">Próximos partidos</h3>
@@ -1693,7 +1709,7 @@ export default function Quiniela() {
               <button type="button" className="link" onClick={() => setShowArchive((v) => !v)}>
                 Archivo de temporadas
               </button>
-              {(data.specialFinished ?? 0) > 0 && (
+              {(data.specialPast ?? data.specialFinished ?? 0) > 0 && (
                 <>
                   {' · '}
                   <button type="button" className="link" aria-expanded={showSpecials} onClick={() => setShowSpecials((v) => !v)}>
@@ -1747,6 +1763,7 @@ export default function Quiniela() {
         />
       )}
     </main>
+    </ScoringCtx.Provider>
     </ProfileCtx.Provider>
   );
 }

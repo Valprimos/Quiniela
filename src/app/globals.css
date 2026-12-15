@@ -1295,3 +1295,21 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 .sph-plays li.hit b { color: var(--ok); }
 .sph-plays li.miss b { color: var(--muted); }
 .sph-plays .sph-none { color: var(--muted); font-size: 13px; }
+
+/* ===== Admin > Puntuación ===== */
+.sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.sc-row b { display: block; font-weight: 600; }
+.sc-row small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--muted); }
+.sc-gname { margin: 14px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sc-step { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+.sc-step button { width: 38px; height: 40px; border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: var(--text); }
+.sc-step button:hover:not(:disabled) { background: var(--panel-2); }
+.sc-step button:disabled { opacity: 0.35; cursor: default; }
+.sc-step input { width: 48px; height: 40px; border: 0; border-inline: 1px solid var(--line); background: transparent; color: var(--foco-ink); text-align: center; font-family: var(--font-display); font-size: 22px; font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
+.sc-step input::-webkit-outer-spin-button, .sc-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sc-actions { display: grid; gap: 8px; margin-top: 18px; justify-items: start; }
+.sc-actions .primary { width: 100%; }
+
+/* Enlace al historial de especiales, bajo la tarjeta del partido especial */
+.sp-prev { margin: -4px 0 14px; text-align: center; font-size: 14px; }

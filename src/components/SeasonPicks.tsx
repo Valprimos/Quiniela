@@ -11,9 +11,6 @@ import {
   AwardDef,
   AwardScore,
   CHAMPIONS_PICKS,
-  PTS_EXACT,
-  PTS_ZONE,
-  PTS_ZONE_EXACT,
   TeamScore,
   ZONE_LABEL,
   ZONE_ORDER,
@@ -23,6 +20,7 @@ import {
   untilText,
 } from '@/lib/seasonPicks';
 import { clear as clearCache } from '@/lib/clientCache';
+import type { ScoringConfig } from '@/lib/scoringConfig';
 
 type Everyone = {
   playerId: string;
@@ -48,6 +46,7 @@ type Data = {
   maxPoints: { ranking: number; awards: number; total: number };
   awardsDef: AwardDef[];
   championsPickDef: typeof CHAMPIONS_PICKS;
+  scoring: ScoringConfig; // lo que suma cada cosa en esta pandilla
   championsTeams: TeamInfo[];
   mine: { ranking: string[] | null; awards: Record<string, string> };
   progress: { ranking: boolean; awards: boolean; champions: boolean; done: number; total: number };
@@ -315,21 +314,25 @@ export default function SeasonPicks({ onClose, onChanged }: { onClose: () => voi
 
 function Rules({ data }: { data: Data }) {
   const z = data.zones;
+  const sc = data.scoring;
   const range = (k: keyof Zones) => (z[k][0] === z[k][1] ? `${z[k][0]}.º` : `${z[k][0]}.º–${z[k][1]}.º`);
   return (
     <details className="sp-rules">
       <summary>¿Cómo se puntúa?</summary>
       <ul>
         <li>
-          Equipo en su <b>posición exacta</b>: <b>{PTS_EXACT}</b> puntos.
+          Equipo en su <b>posición exacta</b>: <b>{sc.seasonExact}</b> {sc.seasonExact === 1 ? 'punto' : 'puntos'}.
         </li>
         <li>
           En los <b>puestos clave</b> ({ZONE_ORDER.map((k) => `${ZONE_LABEL[k]} ${range(k)}`).join(' · ')}): si aciertas que
-          acaba dentro de ese tramo pero no en su posición, <b>{PTS_ZONE}</b>; si además es la posición exacta, <b>{PTS_ZONE_EXACT}</b>{' '}
+          acaba dentro de ese tramo pero no en su posición, <b>{sc.seasonZone}</b>; si además es la posición exacta, <b>{sc.seasonZoneExact}</b>{' '}
           en total (no se suman).
         </li>
         <li>
-          Premios individuales y cada finalista acertado: <b>3</b> puntos. El campeón acertado suma <b>5</b> en total por su equipo.
+          Premios individuales: {(['liga', 'champions', 'mundial'] as const)
+            .map((g) => data.awardsDef.filter((a) => a.group === g).map((a) => `${AWARD_GROUP_LABEL[g]} · ${a.label} ${a.pts}`).join(' · '))
+            .join(' · ')}.
+          Cada finalista acertado: <b>{sc.finalist}</b>. El campeón acertado suma <b>{sc.champion}</b> en total por su equipo.
         </li>
         <li>
           * Las plazas de Champions y Europa League pueden variar según el rendimiento europeo de LaLiga.
@@ -492,12 +495,14 @@ function ChampionsTab({
   const secondTeam = data.championsTeams.find((team) => team.name === second) ?? null;
   const selected = [firstTeam, secondTeam].filter((team): team is TeamInfo => !!team);
   const noTeams = data.championsTeams.length === 0;
+  const { finalist, champion: championPts } = data.scoring;
+  const clNote = `Cada finalista acertado suma ${finalist} ${finalist === 1 ? 'punto' : 'puntos'}. Si aciertas también al campeón, ese equipo suma ${championPts} en total, no ${finalist + championPts}.`;
 
   if (!editable && data.everyone) {
     const w = data.results.awards;
     const defs: BoardDef[] = [
-      { id: 'campeon', label: 'Campeón', pts: 5, keys: ['champions_campeon'], winners: w.champions_campeon ?? [], team: true },
-      { id: 'finalistas', label: 'Finalistas', pts: 3, keys: ['champions_finalista1', 'champions_finalista2'], winners: w.champions_finalistas ?? [], team: true },
+      { id: 'campeon', label: 'Campeón', pts: data.scoring.champion, keys: ['champions_campeon'], winners: w.champions_campeon ?? [], team: true },
+      { id: 'finalistas', label: 'Finalistas', pts: data.scoring.finalist, keys: ['champions_finalista1', 'champions_finalista2'], winners: w.champions_finalistas ?? [], team: true },
     ];
     return (
       <section className="sp-cl-picks">
@@ -509,7 +514,7 @@ function ChampionsTab({
           </div>
         </header>
         <AwardsBoard defs={defs} everyone={data.everyone} meId={data.me.id} aliases={{}} teams={data.championsTeams} />
-        <p className="sp-cl-note">Cada finalista acertado suma 3 puntos. Si aciertas también al campeón, ese equipo suma 5 en total, no 8.</p>
+        <p className="sp-cl-note">{clNote}</p>
       </section>
     );
   }
@@ -527,12 +532,12 @@ function ChampionsTab({
         <p className="sp-hint">Todavía no hay equipos de Champions cargados para esta temporada.</p>
       ) : (
         <div className="sp-cl-grid">
-          <TeamPicker label="Finalista 1" points={3} selected={firstTeam} teams={data.championsTeams.filter((team) => team.name !== second)} disabled={!editable} onSelect={(name) => onChange('champions_finalista1', name)} />
-          <TeamPicker label="Finalista 2" points={3} selected={secondTeam} teams={data.championsTeams.filter((team) => team.name !== first)} disabled={!editable} onSelect={(name) => onChange('champions_finalista2', name)} />
-          <TeamPicker label="Campeón" points={5} selected={data.championsTeams.find((team) => team.name === champion) ?? null} teams={selected} disabled={!editable || selected.length !== 2} onSelect={(name) => onChange('champions_campeon', name)} highlight />
+          <TeamPicker label="Finalista 1" points={data.scoring.finalist} selected={firstTeam} teams={data.championsTeams.filter((team) => team.name !== second)} disabled={!editable} onSelect={(name) => onChange('champions_finalista1', name)} />
+          <TeamPicker label="Finalista 2" points={data.scoring.finalist} selected={secondTeam} teams={data.championsTeams.filter((team) => team.name !== first)} disabled={!editable} onSelect={(name) => onChange('champions_finalista2', name)} />
+          <TeamPicker label="Campeón" points={data.scoring.champion} selected={data.championsTeams.find((team) => team.name === champion) ?? null} teams={selected} disabled={!editable || selected.length !== 2} onSelect={(name) => onChange('champions_campeon', name)} highlight />
         </div>
       )}
-      <p className="sp-cl-note">Cada finalista acertado suma 3 puntos. Si aciertas también al campeón, ese equipo suma 5 en total, no 8.</p>
+      <p className="sp-cl-note">{clNote}</p>
     </section>
   );
 }

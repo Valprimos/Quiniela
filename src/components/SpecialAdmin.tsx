@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useScoring } from './ScoringContext';
+import { pts as ptsText } from '@/lib/scoringConfig';
 
 type Special = {
   id: number;
@@ -84,6 +86,7 @@ function TeamPicker({ title, teams, value, onChange }: { title: string; teams: T
 
 // Partidos especiales: crear el partido, meter el resultado (a los 90 minutos) o quitarlo.
 export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
+  const scoring = useScoring();
   const [matches, setMatches] = useState<Special[] | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [needsMigration, setNeedsMigration] = useState(false);
@@ -176,8 +179,8 @@ export default function SpecialAdmin({ onChanged }: { onChanged: () => void }) {
       {error && <p className="notice">{error}</p>}
       {msg && <p className="okmsg">{msg}</p>}
       <p className="hint" style={{ marginTop: 0 }}>
-        Un partido especial sale arriba de Pronósticos hasta unas horas después de terminar (las eliges en cada partido) o hasta que lo ocultes a mano. Cada jugador elige 1X2 (1 punto) o marcador exacto
-        (3 puntos). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
+        Un partido especial sale arriba de Pronósticos hasta unas horas después de terminar (las eliges en cada partido) o hasta que lo ocultes a mano. Cada jugador elige 1X2 ({ptsText(scoring.specialSign)}) o marcador exacto
+        ({ptsText(scoring.specialExact)}; lo puedes cambiar en Puntuación). Suma en la clasificación combinada. El resultado que pongas es el de los <b>90 minutos</b>.
       </p>
 
       <h3 className="sh small">Nuevo partido</h3>

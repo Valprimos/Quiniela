@@ -1,5 +1,7 @@
 // Predicciones de temporada: lógica pura (sin base de datos), compartida por servidor y navegador.
 
+import { DEFAULT_AWARD_POINTS, DEFAULT_SCORING, type ScoringConfig } from './scoringConfig';
+
 // ---------- Tramos clave de la clasificación ----------
 
 export type ZoneKey = 'champions' | 'europa' | 'conference' | 'relegation';
@@ -24,9 +26,10 @@ export const ZONE_LABEL: Record<ZoneKey, string> = {
 };
 
 // Puntos
-export const PTS_EXACT = 3; // equipo en su posición exacta (fuera de tramos clave)
-export const PTS_ZONE = 3; // equipo dentro del tramo clave correcto, pero en otra posición
-export const PTS_ZONE_EXACT = 5; // equipo en su posición exacta dentro de un tramo clave (en total, no se suma a lo anterior)
+// Valores por defecto: cada pandilla puede definir los suyos (scoringConfig.ts). Las funciones de abajo reciben su configuración.
+export const PTS_EXACT = DEFAULT_SCORING.seasonExact; // equipo en su posición exacta (fuera de tramos clave)
+export const PTS_ZONE = DEFAULT_SCORING.seasonZone; // equipo dentro del tramo clave correcto, pero en otra posición
+export const PTS_ZONE_EXACT = DEFAULT_SCORING.seasonZoneExact; // equipo en su posición exacta dentro de un tramo clave (en total, no se suma a lo anterior)
 
 export function normalizeZones(raw: unknown, teamCount = 20): Zones {
   const out: Zones = { ...DEFAULT_ZONES };
@@ -57,22 +60,30 @@ export function zoneOf(pos: number, zones: Zones): ZoneKey | null {
 export type AwardDef = { key: string; label: string; group: 'liga' | 'champions' | 'mundial'; pts: number; goalkeeper?: boolean };
 
 export const AWARDS: AwardDef[] = [
-  { key: 'liga_pichichi', label: 'Pichichi', group: 'liga', pts: 3 },
-  { key: 'liga_asistente', label: 'Máximo asistente', group: 'liga', pts: 3 },
-  { key: 'liga_zamora', label: 'Zamora', group: 'liga', pts: 3, goalkeeper: true },
-  { key: 'champions_pichichi', label: 'Máximo goleador', group: 'champions', pts: 3 },
-  { key: 'champions_asistente', label: 'Máximo asistente', group: 'champions', pts: 3 },
-  { key: 'champions_portero', label: 'Mejor portero', group: 'champions', pts: 3, goalkeeper: true },
-  { key: 'bota_oro', label: 'Bota de Oro', group: 'mundial', pts: 5 },
-  { key: 'mvp', label: 'MVP de la temporada', group: 'mundial', pts: 5 },
+  { key: 'liga_pichichi', label: 'Pichichi', group: 'liga', pts: DEFAULT_AWARD_POINTS.liga_pichichi },
+  { key: 'liga_asistente', label: 'Máximo asistente', group: 'liga', pts: DEFAULT_AWARD_POINTS.liga_asistente },
+  { key: 'liga_zamora', label: 'Zamora', group: 'liga', pts: DEFAULT_AWARD_POINTS.liga_zamora, goalkeeper: true },
+  { key: 'champions_pichichi', label: 'Máximo goleador', group: 'champions', pts: DEFAULT_AWARD_POINTS.champions_pichichi },
+  { key: 'champions_asistente', label: 'Máximo asistente', group: 'champions', pts: DEFAULT_AWARD_POINTS.champions_asistente },
+  { key: 'champions_portero', label: 'Mejor portero', group: 'champions', pts: DEFAULT_AWARD_POINTS.champions_portero, goalkeeper: true },
+  { key: 'bota_oro', label: 'Bota de Oro', group: 'mundial', pts: DEFAULT_AWARD_POINTS.bota_oro },
+  { key: 'mvp', label: 'MVP de la temporada', group: 'mundial', pts: DEFAULT_AWARD_POINTS.mvp },
 ];
 
-export const CHAMPIONS_PICKS = [
-  { key: 'champions_finalista1', label: 'Finalista 1', pts: 3 },
-  { key: 'champions_finalista2', label: 'Finalista 2', pts: 3 },
-  { key: 'champions_campeon', label: 'Campeón', pts: 5 },
-] as const;
-export const CHAMPIONS_MAX_POINTS = 8; // campeón (5) y el otro finalista (3); no se suman 3 extra por el campeón
+export type ChampionsPickDef = { key: string; label: string; pts: number };
+export const CHAMPIONS_PICKS: ChampionsPickDef[] = [
+  { key: 'champions_finalista1', label: 'Finalista 1', pts: DEFAULT_SCORING.finalist },
+  { key: 'champions_finalista2', label: 'Finalista 2', pts: DEFAULT_SCORING.finalist },
+  { key: 'champions_campeon', label: 'Campeón', pts: DEFAULT_SCORING.champion },
+];
+// Campeón y el otro finalista; no se suman los puntos de finalista por el campeón
+export const championsMaxPoints = (cfg: ScoringConfig = DEFAULT_SCORING): number => cfg.champion + cfg.finalist;
+export const CHAMPIONS_MAX_POINTS = championsMaxPoints();
+
+// Los premios y los picks de la Champions con los puntos de una pandilla (lo que se manda al navegador)
+export const awardsFor = (cfg: ScoringConfig): AwardDef[] => AWARDS.map((a) => ({ ...a, pts: cfg.awards[a.key] ?? a.pts }));
+export const championsPicksFor = (cfg: ScoringConfig): ChampionsPickDef[] =>
+  CHAMPIONS_PICKS.map((p) => ({ ...p, pts: p.key === 'champions_campeon' ? cfg.champion : cfg.finalist }));
 
 export const CHAMPIONS_RESULT_KEYS = ['champions_campeon', 'champions_finalistas'] as const;
 export const AWARD_RESULT_KEYS = [...AWARDS.map((a) => a.key), ...CHAMPIONS_RESULT_KEYS];
@@ -285,7 +296,7 @@ export type TeamScore = {
   zone: ZoneKey | null; // tramo clave en el que la había puesto el jugador
 };
 
-export function scoreRanking(pred: string[] | null | undefined, actual: string[] | null | undefined, zones: Zones) {
+export function scoreRanking(pred: string[] | null | undefined, actual: string[] | null | undefined, zones: Zones, cfg: ScoringConfig = DEFAULT_SCORING) {
   const rows: TeamScore[] = [];
   let points = 0;
   if (!pred?.length || !actual?.length) return { points, rows };
@@ -297,10 +308,10 @@ export function scoreRanking(pred: string[] | null | undefined, actual: string[]
     let pts = 0;
     let kind: TeamScore['kind'] = 'miss';
     if (actualPos === predPos) {
-      pts = zone ? PTS_ZONE_EXACT : PTS_EXACT;
+      pts = zone ? cfg.seasonZoneExact : cfg.seasonExact;
       kind = 'exact';
     } else if (actualPos != null && zone && zoneOf(actualPos, zones) === zone) {
-      pts = PTS_ZONE;
+      pts = cfg.seasonZone;
       kind = 'zone';
     }
     points += pts;
@@ -314,7 +325,8 @@ export type AwardScore = { key: string; pick: string; pts: number; hit: boolean;
 export function scoreAwards(
   picks: Record<string, string> | null | undefined,
   winners: Record<string, string[]> | null | undefined,
-  aliases?: Aliases | null
+  aliases?: Aliases | null,
+  cfg: ScoringConfig = DEFAULT_SCORING
 ) {
   const rows: AwardScore[] = [];
   let points = 0;
@@ -325,14 +337,14 @@ export function scoreAwards(
     // Si el admin unificó este nombre, cuenta el nombre unificado (así "Williams" puede ser Nico o Iñaki a propósito)
     const effective = aliases?.[nameKey(pick)] || pick;
     const hit = !!pick && decided && w.some((x) => sameName(effective, x));
-    const pts = hit ? a.pts : 0;
+    const pts = hit ? (cfg.awards[a.key] ?? a.pts) : 0;
     points += pts;
     rows.push({ key: a.key, pick, pts, hit, decided });
   }
   return { points, rows };
 }
 
-export function scoreChampions(picks: Record<string, string> | null | undefined, winners: Record<string, string[]> | null | undefined) {
+export function scoreChampions(picks: Record<string, string> | null | undefined, winners: Record<string, string[]> | null | undefined, cfg: ScoringConfig = DEFAULT_SCORING) {
   const finalists = (winners?.champions_finalistas ?? []).filter(Boolean);
   const champions = (winners?.champions_campeon ?? []).filter(Boolean);
   const championPick = cleanName(picks?.champions_campeon);
@@ -343,16 +355,16 @@ export function scoreChampions(picks: Record<string, string> | null | undefined,
     const decided = actual.length > 0;
     const hit = !!pick && decided && actual.some((team) => sameTeam(pick, team));
     const duplicateChampionCredit = p.key.startsWith('champions_finalista') && championHit && sameTeam(pick, championPick);
-    const pts = p.key === 'champions_campeon' ? (championHit ? p.pts : 0) : hit && !duplicateChampionCredit ? p.pts : 0;
+    const pts = p.key === 'champions_campeon' ? (championHit ? cfg.champion : 0) : hit && !duplicateChampionCredit ? cfg.finalist : 0;
     return { key: p.key, pick, pts, hit, decided };
   });
   return { points: rows.reduce((sum, row) => sum + row.pts, 0), rows };
 }
 
-export function maxPoints(zones: Zones, teamCount = 20): { ranking: number; awards: number; total: number } {
+export function maxPoints(zones: Zones, teamCount = 20, cfg: ScoringConfig = DEFAULT_SCORING): { ranking: number; awards: number; total: number } {
   let ranking = 0;
-  for (let p = 1; p <= teamCount; p++) ranking += zoneOf(p, zones) ? PTS_ZONE_EXACT : PTS_EXACT;
-  const awards = AWARDS.reduce((s, a) => s + a.pts, 0) + CHAMPIONS_MAX_POINTS;
+  for (let p = 1; p <= teamCount; p++) ranking += zoneOf(p, zones) ? cfg.seasonZoneExact : cfg.seasonExact;
+  const awards = AWARDS.reduce((s, a) => s + (cfg.awards[a.key] ?? a.pts), 0) + championsMaxPoints(cfg);
   return { ranking, awards, total: ranking + awards };
 }
 

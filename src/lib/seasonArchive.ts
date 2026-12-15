@@ -2,6 +2,8 @@ import { db } from './db';
 import { fetchAll } from './paging';
 import { competitionDef } from './competitions';
 import { pointsForPrediction, resultOf } from './scoring';
+import { DEFAULT_SCORING } from './scoringConfig';
+import { getScoringByGroup } from './scoringServer';
 
 // Estados que ya no esperan juego. Cualquier otro (programado, en juego, aplazado, suspendido) cuenta como
 // pendiente: no se archiva una temporada con partidos por jugar.
@@ -66,6 +68,9 @@ export async function finalStandings(competition: string, season: number, groupI
   if (playersError) throw new Error(`jugadores: ${playersError.message}`);
   if (!players?.length) return [];
   const playerIds = new Set(players.map((p) => p.id));
+  // Cada pandilla puntúa con sus propias reglas
+  const groupOf = new Map(players.map((p) => [p.id as string, p.group_id as string]));
+  const scoringByGroup = await getScoringByGroup();
 
   const finished = new Map(matches.filter((m) => resultOf(m.status, m.home_score, m.away_score) != null).map((m) => [m.id, m]));
   const finishedIds = [...finished.keys()];
@@ -94,6 +99,7 @@ export async function finalStandings(competition: string, season: number, groupI
         awayScore: m.away_score,
         plenoHome: p.pleno_home,
         plenoAway: p.pleno_away,
+        scoring: scoringByGroup.get(groupOf.get(p.player_id) ?? '') ?? DEFAULT_SCORING,
       });
       points.set(p.player_id, (points.get(p.player_id) ?? 0) + pts);
     }
