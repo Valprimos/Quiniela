@@ -6,6 +6,8 @@ import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 type Row = {
   matchId: number;
   matchday: number;
+  special?: boolean; // partido especial (Copa, amistoso…)
+  stage?: string | null;
   season: number | null;
   utcDate: string;
   status: string;
@@ -307,7 +309,9 @@ export default function TeamModal({
                 ref={i === currentIdx ? currentRef : null}
                 className={`thmark-row-${r.mark ?? 'none'}${i === currentIdx ? ' thnow' : ''}`}
               >
-                <span className="thmd">J{r.matchday}</span>
+                <span className={r.special ? 'thmd thmd-sp' : 'thmd'} title={r.special ? (r.stage ?? 'Partido especial') : undefined}>
+                  {r.special ? 'Esp' : `J${r.matchday}`}
+                </span>
                 <span className="thvenue" title={r.home ? 'En casa' : 'Fuera'}>
                   {r.home ? <HouseIcon /> : <PlaneIcon />}
                 </span>

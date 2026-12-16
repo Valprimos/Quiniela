@@ -1313,3 +1313,6 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 
 /* Enlace al historial de especiales, bajo la tarjeta del partido especial */
 .sp-prev { margin: -4px 0 14px; text-align: center; font-size: 14px; }
+
+/* Partido especial en el historial de un equipo */
+.thmd-sp { color: var(--foco); }
