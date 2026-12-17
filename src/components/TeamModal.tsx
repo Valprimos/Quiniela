@@ -6,6 +6,7 @@ import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 type Row = {
   matchId: number;
   matchday: number;
+  competition?: string;
   special?: boolean; // partido especial (Copa, amistoso…)
   stage?: string | null;
   season: number | null;
@@ -18,6 +19,60 @@ type Row = {
   gc: number | null;
   mark: 'G' | 'E' | 'P' | null;
 };
+
+// Logos de las competiciones: "oscuro" es la variante para el tema oscuro y la otra para el claro (como en la tarjeta del especial)
+const LOGOS: Record<string, { dark: string; light: string }> = {
+  PD: { dark: '/logos/laliga.png', light: '/logos/laliga.png' },
+  CL: { dark: '/logos/champions.png', light: '/logos/champions-oscuro.png' },
+  COPA: { dark: '/logos/copa-del-rey-oscuro.png', light: '/logos/copa-del-rey.png' },
+};
+
+// Logo de una competición. Los partidos especiales llevan el de la Copa del Rey si lo son; si no, una estrella.
+function CompMark({ code, stages }: { code: string; stages?: (string | null | undefined)[] }) {
+  const key = code === 'ESP' ? (stages?.some((s) => s && /copa del rey/i.test(s)) ? 'COPA' : null) : code;
+  const logo = key ? LOGOS[key] : null;
+  if (code === 'ALL') return null;
+  if (!logo) {
+    return (
+      <span className="thlg" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="16" height="16">
+          <path d="m10 2.5 2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.8l-4.8 2.6.9-5.4L2.2 8.2l5.4-.8z" fill="currentColor" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="thlg" aria-hidden="true">
+      {logo.dark === logo.light ? (
+        // Misma imagen en los dos temas (La Liga): no hay nada que cambiar
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo.dark} alt="" />
+      ) : (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lg-dark" src={logo.dark} alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lg-light" src={logo.light} alt="" />
+        </>
+      )}
+    </span>
+  );
+}
+
+// Un bloque por competición en la que ha jugado: La Liga, Champions, Partidos especiales (y "Todo" si hay más de una)
+type Group = { code: string; label: string; short: string; matches: Row[]; record: Record_ };
+
+// Etiqueta de la primera columna: jornada, ronda de la Champions o partido especial
+const STAGE_SHORT: Record<string, string> = {
+  PLAYOFFS: 'Playoff',
+  LAST_16: 'Octavos',
+  ROUND_OF_16: 'Octavos',
+  QUARTER_FINALS: 'Cuartos',
+  SEMI_FINALS: 'Semis',
+  FINAL: 'Final',
+};
+const roundTag = (r: Row): string =>
+  r.special ? 'Esp' : r.matchday >= 100 ? STAGE_SHORT[r.stage ?? ''] ?? `E${r.matchday - 99}` : `J${r.matchday}`;
 
 type Rec5 = { pj: number; g: number; e: number; p: number; gf: number; gc: number; pts: number };
 type Record_ = {
@@ -241,15 +296,14 @@ export default function TeamModal({
   onBack?: () => void;
 }) {
   useBodyScrollLock();
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [record, setRecord] = useState<Record_ | null>(null);
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [tab, setTab] = useState<string>(competition);
   const [error, setError] = useState(false);
   const currentRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     let alive = true;
-    setRows(null);
-    setRecord(null);
+    setGroups(null);
     setError(false);
     fetch(`/api/team?name=${encodeURIComponent(team.name)}&competition=${competition}`, { cache: 'no-store' })
       .then((r) => {
@@ -258,8 +312,11 @@ export default function TeamModal({
       })
       .then((j) => {
         if (!alive) return;
-        setRows(j.matches);
-        setRecord(j.record);
+        // Sin `groups` (respuesta antigua en caché): un único bloque con lo que venga
+        const gs: Group[] = j.groups ?? (j.matches?.length ? [{ code: competition, label: '', short: '', matches: j.matches, record: j.record }] : []);
+        setGroups(gs);
+        // Se abre en la competición desde la que se pinchó el equipo; si no ha jugado en ella, en la primera que tenga
+        setTab(gs.some((g) => g.code === competition) ? competition : (gs[0]?.code ?? competition));
       })
       .catch(() => alive && setError(true));
     return () => {
@@ -267,11 +324,15 @@ export default function TeamModal({
     };
   }, [team.name, competition]);
 
+  const active = groups?.find((g) => g.code === tab) ?? groups?.[0] ?? null;
+  const rows = active ? active.matches : groups ? [] : null;
+  const record = active ? active.record : null;
+
   useEffect(() => {
     if (rows && currentRef.current) {
       currentRef.current.scrollIntoView({ block: 'center' });
     }
-  }, [rows]);
+  }, [groups, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = Date.now();
   const currentIdx = rows
@@ -299,10 +360,28 @@ export default function TeamModal({
         </div>
         {error && <p className="notice">No se pudo cargar el historial de {team.name}.</p>}
         {!rows && !error && <p className="muted">Cargando…</p>}
+        {groups && groups.length > 1 && (
+          <div className="seg seg-fit thseg" role="group" aria-label="Competición">
+            {groups.map((g) => (
+              <button
+                key={g.code}
+                type="button"
+                aria-pressed={g.code === active?.code}
+                aria-label={`${g.label}: ${g.matches.length} partidos`}
+                title={g.label}
+                onClick={() => setTab(g.code)}
+              >
+                <CompMark code={g.code} stages={g.matches.map((m) => m.stage)} />
+                <span className={g.code === 'ALL' ? undefined : 'thlabel-opt'}>{g.short}</span>
+                <small>{g.matches.length}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {record && <StatBlock record={record} />}
         {rows && rows.length === 0 && <p className="muted empty">Todavía no tiene partidos esta temporada.</p>}
         {rows && rows.length > 0 && (
-          <ul className="teamhist">
+          <ul className={active?.code === 'ALL' ? 'teamhist thall' : 'teamhist'}>
             {rows.map((r, i) => (
               <li
                 key={r.matchId}
@@ -310,8 +389,9 @@ export default function TeamModal({
                 className={`thmark-row-${r.mark ?? 'none'}${i === currentIdx ? ' thnow' : ''}`}
               >
                 <span className={r.special ? 'thmd thmd-sp' : 'thmd'} title={r.special ? (r.stage ?? 'Partido especial') : undefined}>
-                  {r.special ? 'Esp' : `J${r.matchday}`}
+                  {roundTag(r)}
                 </span>
+                {active?.code === 'ALL' && <CompMark code={r.competition ?? ''} stages={[r.stage]} />}
                 <span className="thvenue" title={r.home ? 'En casa' : 'Fuera'}>
                   {r.home ? <HouseIcon /> : <PlaneIcon />}
                 </span>

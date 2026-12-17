@@ -249,6 +249,7 @@ export function teamHistory(matches: MatchLite[], team: string) {
         matchId: m.id,
         matchday: m.matchday,
         // Partido especial (Copa, amistoso…): no es de la jornada de la liga, así que se enseña con su fase
+        competition: m.competition,
         special: m.competition === 'ESP',
         stage: m.stage ?? null,
         season: m.season ?? null,

@@ -498,7 +498,7 @@ select {
 .bigscore-loss { background: rgba(255, 107, 107, 0.12); color: var(--ko); }
 .bigscore-txt { color: var(--text); }
 .teamhist { list-style: none; margin: 8px 0 0; padding: 0; }
-.teamhist li { display: grid; grid-template-columns: 32px 20px 1fr auto 24px; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed var(--line); font-size: 14px; border-left: 3px solid transparent; }
+.teamhist li { display: grid; grid-template-columns: 46px 20px 1fr auto 24px; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed var(--line); font-size: 14px; border-left: 3px solid transparent; }
 .teamhist li.thmark-row-G { border-left-color: var(--ok); }
 .teamhist li.thmark-row-E { border-left-color: var(--line); }
 .teamhist li.thmark-row-P { border-left-color: var(--ko); }
@@ -1316,3 +1316,20 @@ html[data-theme='light'] .sp-comp-light { display: inline; }
 
 /* Partido especial en el historial de un equipo */
 .thmd-sp { color: var(--foco); }
+
+/* Pestañas de competición en el historial de un equipo */
+.thseg { margin: 12px 0 4px; flex-wrap: wrap; gap: 5px; }
+.thseg button { gap: 5px; padding: 5px 8px; min-height: 34px; }
+/* Para que quepan 4 pestañas en un móvil: solo la activa lleva el nombre; las demás, logo y número */
+.thseg button[aria-pressed='false'] .thlabel-opt { display: none; }
+.thseg small { font-size: 12px; margin-left: -1px; color: var(--muted); }
+.thseg button[aria-pressed='true'] small { color: var(--foco-ink); }
+
+/* Logos de competición en las pestañas y en la lista "Todo" del historial de un equipo */
+.thlg { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; color: var(--foco); }
+.thlg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.thlg .lg-light { display: none; }
+html[data-theme='light'] .thlg .lg-dark { display: none; }
+html[data-theme='light'] .thlg .lg-light { display: block; }
+.teamhist.thall li { grid-template-columns: 46px 20px 20px 1fr auto 24px; }
+.teamhist.thall .thlg { width: 18px; height: 18px; }
