@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { rememberAccount, setSession } from '@/lib/session';
+import { lockMessage, loginFailed, loginGuard, loginOk } from '@/lib/loginGuard';
 
 export const dynamic = 'force-dynamic';
 
@@ -99,8 +100,23 @@ export async function POST(req: NextRequest) {
     .eq('name_key', name.toLowerCase())
     .maybeSingle();
 
+  // Bloqueo por intentos fallidos (tabla login_attempts, migración 16). Se comprueba ANTES de
+  // probar el PIN, así que durante el bloqueo no se gasta ni un bcrypt. Si la migración no está
+  // ejecutada, loginGuard devuelve "sin bloqueo" y todo funciona como antes.
+  if (player) {
+    const guard = await loginGuard(player.id);
+    if (guard.lockedUntil) return fail(lockMessage(guard.lockedUntil), 429);
+  }
+
   const valid = player ? await bcrypt.compare(pin, player.pin_hash) : false;
-  if (!player || !valid) return fail('Nombre o PIN incorrectos.', 401);
+  if (!player || !valid) {
+    // Solo se cuenta el fallo si el jugador existe: con un nombre que no existe no hay PIN que
+    // adivinar, y un contador por nombre inventado no protegería de nada.
+    if (player) await loginFailed(player.id);
+    return fail('Nombre o PIN incorrectos.', 401);
+  }
+
+  await loginOk(player.id);
 
   await setSession(player.id, player.name, group.id, player.is_admin);
   await rememberAccount({ pid: player.id, gid: group.id, name: player.name, group: group.name, admin: !!player.is_admin });

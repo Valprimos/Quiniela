@@ -1,49 +1,103 @@
-# 27
+# Quiniela
 
-Aplicación personal para registrar hábitos, formación elegida por ti, notas académicas y experiencias puntuales. Los cuatro ámbitos mantienen historiales y estadísticas separados.
+La porra de La Liga y la Champions entre amigos. Cada pandilla tiene su código de invitación, sus
+jugadores, su clasificación y sus propias reglas de puntuación. Los partidos y los resultados son
+comunes a todas las pandillas.
 
-## Abrir la app
+**Web:** PENDIENTE (pon aquí la URL de Vercel; está en Vercel > Project > Domains)
 
-La versión web está disponible en [Abrir 27](https://valprimos.github.io/27/index.html). También puedes instalarla desde el navegador del móvil como una app web progresiva (PWA).
+## Qué hay dentro
 
-## Ejecutar en Mac
+- **Pronósticos** por jornada, con el pleno al 15 (marcador exacto del penúltimo partido, que se
+  recoloca solo si cambia un horario o se aplaza algo).
+- **Clasificación** de la jornada, general y combinada (La Liga + Champions + partidos especiales),
+  con desglose de puntos por competición.
+- **Partidos especiales**: cruces de Copa y similares, creados a mano desde el panel. Suman solo en
+  la combinada y se ocultan solos unas horas después de terminar.
+- **Estadísticas**: aciertos por tipo de pronóstico, rachas, siamesismo entre jugadores, índice de
+  suerte con xG.
+- **Predicciones de temporada**: clasificación de La Liga, premios individuales y final de la
+  Champions, con votación privada al mejor futbolista del mundo.
+- **Vitrina de trofeos** personalizable con las clasificaciones finales de cada temporada.
+- **Avisos push** para quien no ha pronosticado, con la antelación que elija cada uno.
 
-La aplicación no necesita instalar paquetes ni usar una cuenta. Desde la carpeta del proyecto, inicia un servidor local:
+## Cómo está montado
+
+| Pieza | Para qué |
+| --- | --- |
+| Next.js 15 (App Router) + React 19 + TypeScript | La app y su API |
+| Supabase (Postgres) | Todos los datos. Solo el servidor accede, con la clave service-role |
+| football-data.org | Calendario y resultados de La Liga y Champions |
+| Sofascore (`scripts/import-xg.py`, a mano) | El xG del índice de suerte |
+| Vercel | Dónde vive |
+| GitHub Actions | El reloj que sincroniza resultados y manda avisos |
+
+## Poner en marcha
 
 ```bash
-python3 -m http.server 8000
+npm install
+cp .env.example .env      # y rellénalo
+npm run dev               # http://localhost:3000
 ```
 
-Abre <http://localhost:8000> en el navegador. La primera carga necesita conexión; después, la interfaz básica queda disponible sin conexión.
+Comprobaciones:
 
-## Datos y privacidad
+```bash
+npm run typecheck   # tsc --noEmit
+npm run build
+```
 
-- Los registros se guardan en el almacenamiento local del navegador de cada dispositivo.
-- La app no envía tus registros a GitHub ni a un servidor de 27. GitHub puede recibir solicitudes normales de carga de la página y sus archivos.
-- Usa **Configuración → Exportar todos mis datos** para hacer copias o mover datos entre dispositivos; importar sustituye los datos locales actuales.
-- Repaso: juego de preguntas sobre las citas, datos curiosos y palabras de inglés que van saliendo (autor de una cita, completar citas y datos, significado y uso de las palabras). Prioriza lo que nunca se ha respondido o se ha fallado, y marca como dominado lo que se acierta 3 veces seguidas. Código en `src/quiz.js`.
-- Sincronización entre dispositivos (opcional, gratis): guarda los datos cifrados en un repositorio privado de GitHub. Se activa en Configuración → Sincronización.
-  1. Crea un repositorio **privado** para los datos (por ejemplo `27-datos`, con README).
-  2. Crea un token de acceso fine-grained limitado a ese repositorio con el permiso *Contents: Read and write*.
-  3. Elige una contraseña de cifrado (la misma en todos los dispositivos; no se puede recuperar).
-  Los datos se cifran en el navegador (PBKDF2 + AES-GCM) antes de subirse a `datos-27.json`. La fusión se hace por registro: gana el cambio más reciente.
-- El código fuente y los documentos del repositorio son públicos; no guardes secretos ni datos personales aquí.
+### Base de datos
 
-El sitio se sirve por HTTPS. En iPhone, ábrelo en Safari y usa **Compartir → Añadir a pantalla de inicio**. En Android, abre el enlace en Chrome y selecciona **Instalar app** o **Añadir a pantalla de inicio**.
+**Instalación nueva:** ejecuta `supabase/schema.sql` y después, en orden,
+`migration-11-vitrina.sql`, `migration-12-partidos-especiales.sql`, `migration-14-ocultar-especial.sql`,
+`migration-15-puntuacion.sql` y `migration-16-limite-pin.sql`.
+(`migration-13-quitar-duplicado-avila.sql` es una limpieza de un partido concreto: en una base nueva
+no hace nada.)
 
-## Funciones incluidas
+**Base que ya está en marcha:** las migraciones son acumulativas y se ejecutan una sola vez cada una,
+en orden, en Supabase > SQL Editor. Si te falta alguna, la app lo dice con un mensaje claro en vez de
+romperse (por ejemplo, "Falta ejecutar la migración de la foto de perfil").
 
-- Hábitos diarios, por días concretos o varias veces por semana; exclusiones por fecha; pausa, archivo, edición y eliminación.
-- Registro independiente de sesiones en Matemáticas personal, Inglés personal, Python y otras áreas.
-- Asignaturas y notas de exámenes y evaluaciones, medias normalizadas sobre 10 y evolución por asignatura.
-- Extras editables que no afectan a hábitos, rachas ni porcentaje diario.
-- **Proyectos**: puntuales (con fechas) o que se repiten solos cada día, semana, 2 semanas o mes (como un hábito o un proyecto semanal periódico). Al final del periodo, o el día que decidas, marcas cuántas veces lo cumpliste (0 = no cumplido) y suma +1 por vez a cada día del periodo; con 2 («doble entretenimiento») suma +2. Los periodos sin marcar se pueden recuperar, y cuentan para el día productivo y el calendario.
-- Calendario, ánimo, reflexiones con guardado automático, objetivos, estadísticas basadas en registros y copias JSON.
-- **Selector de día** en *Hoy*: tira con los últimos 14 días, flechas, calendario para fechas antiguas y aviso claro cuando registras un día pasado. No se pueden registrar días futuros.
-- **Contenido diario** que cambia cada día: cita (con autor y obra), dato curioso (con enlace para consultarlo) e inglés del día. Solo se ve el de hoy y el de días ya pasados; el archivo muestra lo que ya ha salido y tus favoritos. El contenido está en `src/contenido.js`, listo para ampliar.
-- **Apariencia** en Configuración: modo claro/oscuro/sistema, 8 paletas de color (Bosque, Océano, Atardecer, Lavanda, Rosa, Café, Turquesa, Grafito) y tres tamaños de texto.
-- Diseño adaptable a Mac y móvil, manifest PWA y caché local de la interfaz.
+### Variables de entorno
 
-## Especificación
+Están todas explicadas en `.env.example`. En Vercel van en Project > Settings > Environment Variables,
+y hay que **redeployar** después de cambiarlas. La única que no puede faltar para que la app arranque
+es `SESSION_SECRET`; sin `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` no hay datos.
 
-Los requisitos completos están en [docs/REQUISITOS.md](docs/REQUISITOS.md).
+## Roles
+
+- **Admin de pandilla**: gestiona su pandilla (jugadores, PIN, pronósticos, premios, copia de
+  seguridad). Cualquiera que crea una pandilla es admin de ella.
+- **Administrador general**: el único que toca lo compartido (resultados, cierres de jornada, pleno,
+  xG, partidos especiales). Por defecto es el admin de la pandilla más antigua. Para fijarlo, pon los
+  ids de jugador en `SUPERADMIN_PLAYER_IDS`.
+
+## Resultados y avisos
+
+`.github/workflows/sync.yml` llama cada 5 minutos a `/api/cron/sync` (resultados) y a
+`/api/cron/notify` (avisos de "te faltan partidos"), con el secreto `CRON_SECRET`. Necesita dos
+secretos en el repo: `APP_URL` y `CRON_SECRET`.
+
+`vercel.json` añade además un pase diario por si el workflow de GitHub se queda parado. El plan
+gratuito de Vercel no permite crons más frecuentes que una vez al día; con plan Pro se puede poner
+`*/5 * * * *` y entonces el cron de Vercel es la mejor opción.
+
+Los resultados también se actualizan cuando alguien abre la app: `/api/state` sincroniza si los datos
+tienen más de 3 horas (2 minutos si hay un partido en juego).
+
+## xG
+
+`scripts/import-xg.py` baja el xG de Sofascore y lo guarda en `matches`. Se ejecuta **a mano** en el
+ordenador después de cada jornada: Sofascore bloquea las IPs de centros de datos, así que no puede
+correr en Vercel ni en GitHub Actions. Instrucciones en `scripts/README.md`.
+
+## Notas de versiones anteriores
+
+- `LEEME.txt`: el cambio a administrador general y cómo configurarlo.
+- `LEEME-PARTIDO-ESPECIAL.txt`: cómo funcionan los partidos especiales.
+
+## Un aviso
+
+Este repositorio es público. El código está bien, pero no metas aquí nada que no quieras que se lea:
+ni `.env`, ni claves, ni datos de jugadores. Para secretos, variables de entorno de Vercel.

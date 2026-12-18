@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
     playersQuery(),
     supabase.from('groups').select('name').eq('id', session.gid).maybeSingle(),
   ]);
-  const playerRows: { id: string; name: string; avatar_updated_at?: string | null }[] = players ?? [];
+  const playerRows: { id: string; name: string; is_admin?: boolean; avatar_updated_at?: string | null }[] = players ?? [];
   const avatarOf = (id: string): number | null => {
     const ts = playerRows.find((p) => p.id === id)?.avatar_updated_at;
     return ts ? new Date(ts).getTime() : null;
@@ -111,6 +111,9 @@ export async function GET(req: NextRequest) {
     await clearSession();
     return NextResponse.json({ error: 'Ya no formas parte de esta pandilla.' }, { status: 401 });
   }
+  // El rol se lee de la base de datos, no de la cookie: si a alguien le quitan el admin, deja de
+  // ver el panel en la siguiente carga y no cuando caduque su sesión (180 días).
+  const meAdmin = playerRows.find((p) => p.id === session.pid)?.is_admin === true;
 
   // Calcula los puntos desde los resultados y pronósticos actuales con la misma
   // regla que Estadísticas. Así un player_points desactualizado no altera la tabla.
@@ -442,9 +445,9 @@ export async function GET(req: NextRequest) {
     me: {
       id: session.pid,
       name: nameById.get(session.pid) ?? session.name,
-      admin: session.admin,
+      admin: meAdmin,
       // Administrador general: el único que ve y usa las herramientas que afectan a todas las pandillas
-      superAdmin: session.admin ? await isSuperAdmin(session) : false,
+      superAdmin: meAdmin ? await isSuperAdmin({ ...session, admin: true }) : false,
       avatar: avatarOf(session.pid),
       group: groupRow?.name ?? '',
     },

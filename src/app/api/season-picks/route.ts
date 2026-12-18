@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
+import { isAdminNow } from '@/lib/admin';
 import { currentSeason } from '@/lib/season';
 import { AWARD_KEYS, CHAMPIONS_PICKS, INDIVIDUAL_AWARD_KEYS, awardsFor, championsPicksFor, cleanName, maxPoints, sameTeam, scoreAwards, scoreChampions, scoreRanking } from '@/lib/seasonPicks';
 import { getScoring } from '@/lib/scoringServer';
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
 
   const { settings, error: settingsError } = await loadSettings(supabase, session.gid, season);
   if (missingTable(settingsError)) {
-    return NextResponse.json({ available: false, admin: session.admin });
+    return NextResponse.json({ available: false, admin: session.admin && (await isAdminNow(session.pid)) });
   }
 
   const matches = await loadLigaMatches(supabase, season);
@@ -149,8 +150,9 @@ export async function GET(req: NextRequest) {
         .sort((x, y) => Number(y.hasPicks) - Number(x.hasPicks) || y.total - x.total || x.name.localeCompare(y.name, 'es'))
     : null;
 
-  const admin = session.admin
-    ? {
+  const admin =
+    session.admin && (await isAdminNow(session.pid))
+      ? {
         deadlineOverride: settings?.deadline ? new Date(settings.deadline).toISOString() : null,
         officialOrder: Array.isArray(settings?.results?.order) && settings!.results!.order!.length ? settings!.results!.order! : null,
         liveOrder: effectiveOrder(null, matches).order,

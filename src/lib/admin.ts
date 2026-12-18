@@ -4,11 +4,32 @@ import { getSession, Session } from './session';
 
 // Comprueba sesión + que sea admin de su pandilla. Devuelve la sesión o una respuesta de error ya lista.
 // Vale para todo lo que afecta SOLO a la pandilla del admin (jugadores, PIN, pronósticos, premios...).
+//
+// El rol se mira EN LA BASE DE DATOS, no en la cookie. La cookie guarda lo que el jugador era al
+// entrar y dura 180 días, así que si se le quita el rol a alguien (o se le expulsa) seguiría siendo
+// admin hasta que caducara su sesión. Con esto el cambio surte efecto en la siguiente petición.
 export async function requireAdmin(): Promise<Session | NextResponse> {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
-  if (!session.admin) return NextResponse.json({ error: 'Solo un admin puede hacer esto.' }, { status: 403 });
-  return session;
+
+  const { data: player, error } = await db()
+    .from('players')
+    .select('id,name,group_id,is_admin')
+    .eq('id', session.pid)
+    .maybeSingle();
+  if (error) {
+    return NextResponse.json({ error: 'No se pudo comprobar tu cuenta. Inténtalo otra vez.' }, { status: 503 });
+  }
+  if (!player) {
+    return NextResponse.json({ error: 'Ya no formas parte de esta pandilla.' }, { status: 401 });
+  }
+  if (!player.is_admin) {
+    return NextResponse.json({ error: 'Solo un admin puede hacer esto.' }, { status: 403 });
+  }
+
+  // Se devuelve la sesión con los datos de ahora (pandilla y nombre incluidos): si un admin ha
+  // cambiado de nombre o de pandilla, la petición trabaja con los datos buenos, no con los de la cookie.
+  return { ...session, name: player.name as string, gid: player.group_id as string, admin: true };
 }
 
 // ---------- Administrador general ----------
@@ -59,4 +80,12 @@ export async function requireSuperAdmin(): Promise<Session | NextResponse> {
     return NextResponse.json({ error: 'Solo el administrador general puede hacer esto.' }, { status: 403 });
   }
   return session;
+}
+
+// ¿Sigue siendo admin este jugador ahora mismo? Para las rutas que atienden a todo el mundo (no
+// pueden usar requireAdmin, que corta a quien no es admin) pero que enseñan algo solo al admin.
+// Mismo criterio que requireAdmin: la base de datos manda, no la cookie.
+export async function isAdminNow(playerId: string): Promise<boolean> {
+  const { data } = await db().from('players').select('is_admin').eq('id', playerId).maybeSingle();
+  return data?.is_admin === true;
 }
