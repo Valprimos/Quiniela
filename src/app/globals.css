@@ -1362,3 +1362,20 @@ html[data-theme='light'] .thlg .lg-light { display: block; }
 
 /* 1X2 de cada ficha */
 .pc-real { margin: -6px 0 12px; font-size: 11px; color: var(--muted); text-align: center; }
+
+.gp-matches { border-top: 1.5px solid var(--line); padding: 10px 0 4px; }
+.gp-nav { display: flex; align-items: center; gap: 8px; text-align: center; }
+.gp-nav span { flex: 1; display: grid; }
+.gp-nav small { font-size: 12px; color: var(--muted); }
+.gp-nav button { width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 50%; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+.gp-nav button:disabled { opacity: 0.3; cursor: default; }
+.gp-matches ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.gp-matches li { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 9px 0; border-top: 1px dashed var(--line); }
+.gp-match { display: grid; font-size: 14px; font-weight: 600; }
+.gp-match small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.gp-res { font-weight: 800; font-size: 13px; }
+.gp-res.ok { color: var(--ok); }
+.gp-res.ko { color: var(--ko); }
+.gp-votes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gp-votes > span { padding: 4px; border: 1.5px solid var(--line); border-radius: 4px; text-align: center; font-size: 12px; color: var(--muted); }
+.gp-votes > span.on { border-color: var(--foco); color: var(--text); font-weight: 700; }

@@ -7,9 +7,17 @@ import type { StatsDTO } from '@/lib/stats';
 // El pronóstico del grupo: alguien que pone siempre lo más votado, comparado con cada jugador
 export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [round, setRound] = useState<number | null>(null);
   const c = stats.consensus;
   const { rounds, series } = stats.evolution;
   if (!c || !c.n || !stats.players.length) return null;
+
+  // Rondas con algún partido votado; por defecto, la última
+  const played = rounds.filter((r) => (c.matches ?? []).some((m) => m.round === r.key));
+  const cur = played.find((r) => r.key === round) ?? played[played.length - 1];
+  const list = (c.matches ?? []).filter((m) => m.round === cur?.key);
+  const signs = (['1', 'X', '2'] as const).map((k) => ({ k, n: list.filter((m) => m.pick === k).length }));
+  const at = cur ? played.indexOf(cur) : 0;
 
   const perOf = new Map(series.map((s) => [s.playerId, s.per]));
   const rows = stats.players
@@ -115,6 +123,41 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
       <p className="gp-note">
         Toca un jugador para ver sus jornadas. La cifra de color es la diferencia con el grupo. Empate a votos: 1, luego X, luego 2.
       </p>
+
+      {cur && (
+        <div className="gp-matches">
+          <div className="gp-nav">
+            <button type="button" aria-label="Jornada anterior" disabled={at === 0} onClick={() => setRound(played[at - 1].key)}>
+              ‹
+            </button>
+            <span>
+              <b>Lo que pondría: {cur.label}</b>
+              <small>{signs.map((x) => `${x.n} × ${x.k}`).join(', ')}</small>
+            </span>
+            <button type="button" aria-label="Jornada siguiente" disabled={at === played.length - 1} onClick={() => setRound(played[at + 1].key)}>
+              ›
+            </button>
+          </div>
+          <ul>
+            {list.map((m) => (
+              <li key={m.id}>
+                <span className="gp-match">
+                  {m.home} {m.homeScore}-{m.awayScore} {m.away}
+                  {m.score && <small>Pleno al 15, pondría {m.score}</small>}
+                </span>
+                <span className={m.pts ? 'gp-res ok' : 'gp-res ko'}>{m.pts ? `+${m.pts}` : '✕'}</span>
+                <span className="gp-votes">
+                  {(['1', 'X', '2'] as const).map((sign, i) => (
+                    <span key={sign} className={m.pick === sign ? 'on' : undefined}>
+                      <b>{sign}</b> {m.votes[i]} {m.votes[i] === 1 ? 'voto' : 'votos'}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </details>
   );
 }

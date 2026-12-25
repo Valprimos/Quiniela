@@ -102,6 +102,19 @@ export type MatchInsight = {
   n: number;
 };
 
+export type CrowdMatch = {
+  id: number;
+  round: number; // clave de la ronda
+  home: string;
+  away: string;
+  homeScore: number;
+  awayScore: number;
+  votes: [number, number, number]; // cuántos pusieron 1, X y 2
+  pick: Pick;
+  score: string | null; // marcador que pondría, en el pleno al 15
+  pts: number;
+};
+
 export type StatsDTO = {
   // Índice de suerte según xG (lo añade la ruta /api/stats; opcional por si la caché es anterior)
   luck?: LuckDTO;
@@ -126,6 +139,7 @@ export type StatsDTO = {
     n: number; // partidos con algún pronóstico
     ties: number; // partidos con empate a votos (se desempata 1, X, 2)
     per: number[]; // puntos en cada ronda, alineado con evolution.rounds
+    matches: CrowdMatch[];
   };
   evolution: {
     rounds: Round[]; // solo las que ya tienen partidos terminados
@@ -562,6 +576,7 @@ export function computeStats(input: {
 
   const crowd = { points: 0, hits: 0, n: 0, ties: 0 };
   const crowdPts = new Map<number, number>();
+  const crowdMatches: CrowdMatch[] = [];
   for (const m of finished) {
     const votes = [...(predByMatch.get(m.id)?.values() ?? [])];
     if (!votes.length) continue;
@@ -591,9 +606,21 @@ export function computeStats(input: {
     crowd.n++;
     if (ranked[0] === res) crowd.hits++;
     crowd.points += pts;
+    crowdMatches.push({
+      id: m.id,
+      round: rk(m),
+      home: m.home_name,
+      away: m.away_name,
+      homeScore: m.home_score,
+      awayScore: m.away_score,
+      votes: [count('1'), count('X'), count('2')],
+      pick: ranked[0],
+      score: score ? `${score.home}-${score.away}` : null,
+      pts,
+    });
     crowdPts.set(rk(m), (crowdPts.get(rk(m)) ?? 0) + pts);
   }
-  const consensus = { ...crowd, per: doneRounds.map((r) => crowdPts.get(r.key) ?? 0) };
+  const consensus = { ...crowd, matches: crowdMatches, per: doneRounds.map((r) => crowdPts.get(r.key) ?? 0) };
 
   const siamese: Pair[] = [...pairs.entries()]
     .filter(([, c]) => c.n >= MIN_PAIR)
