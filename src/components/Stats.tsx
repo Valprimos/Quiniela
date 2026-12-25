@@ -274,13 +274,6 @@ function Grupo({ stats, meId }: { stats: StatsDTO; meId: string }) {
 
   return (
     <>
-      {stats.consensus && stats.consensus.n > 0 && (
-        <>
-          <h2 className="sh">El pronóstico del grupo</h2>
-          <GroupPick stats={stats} meId={meId} />
-        </>
-      )}
-
       <h2 className="sh">Lo que pasa y lo que pronosticáis</h2>
       {totalRes === 0 ? (
         <p className="muted">Aún no hay partidos terminados.</p>
@@ -326,6 +319,8 @@ function Grupo({ stats, meId }: { stats: StatsDTO; meId: string }) {
           </ul>
         </>
       )}
+
+      <GroupPick stats={stats} meId={meId} />
 
       <h2 className="sh">Evolución de puntos</h2>
       <Evolution ev={stats.evolution} meId={meId} comps={stats.comps.length} />

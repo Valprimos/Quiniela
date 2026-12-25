@@ -39,16 +39,16 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
   );
 
   return (
-    <section className="gp">
-      <div className="gp-hero">
-        <b>{c.points}</b>
-        <div>
-          <p>puntos poniendo siempre lo más votado</p>
+    <details className="gp">
+      <summary>
+        <span>
+          Si pusieras siempre lo más votado
           <small>
-            {above === 0 ? 'Nadie le gana al grupo.' : `${above} de ${rows.length} ${above === 1 ? 'le gana' : 'le ganan'} al grupo.`}
+            {above === 0 ? 'Nadie supera al grupo' : `${above} de ${rows.length} ${above === 1 ? 'supera' : 'superan'} al grupo`}
           </small>
-        </div>
-      </div>
+        </span>
+        <b>{c.points} pts</b>
+      </summary>
 
       <ol className="gp-table">
         {rows.map((r, i) => (
@@ -94,7 +94,7 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
         Toca un jugador para ver su gráfica. No pronosticar resta en el total. Si hay empate a votos se toma 1, luego X, luego 2
         {c.ties > 0 && ` (ha pasado en ${c.ties} ${c.ties === 1 ? 'partido' : 'partidos'})`}.
       </p>
-    </section>
+    </details>
   );
 }
 
@@ -104,48 +104,5 @@ function FragmentRow({ showGroup, group, children }: { showGroup: boolean; group
       {showGroup && group}
       {children}
     </>
-  );
-}
-
-// Cuánto pone cada uno de 1, X y 2, frente a lo que sale de verdad
-export function PickShare({ stats, meId }: { stats: StatsDTO; meId: string }) {
-  const res = stats.group.results;
-  const list = [
-    { id: 'real', name: 'Lo que sale', n: [res['1'], res.X, res['2']] },
-    ...stats.players
-      .filter((p) => p.played > 0)
-      .map((p) => ({ id: p.playerId, name: p.name, n: [p.byPick['1'].n, p.byPick.X.n, p.byPick['2'].n] }))
-      .sort((a, b) => b.n[1] / (b.n[0] + b.n[1] + b.n[2]) - a.n[1] / (a.n[0] + a.n[1] + a.n[2])),
-  ];
-
-  return (
-    <div className="ps">
-      <p className="ps-key">
-        <span className="k0">1 local</span>
-        <span className="k1">X empate</span>
-        <span className="k2">2 visitante</span>
-      </p>
-      <ul>
-        {list.map((r) => {
-          const total = r.n[0] + r.n[1] + r.n[2] || 1;
-          return (
-            <li key={r.id} className={r.id === 'real' ? 'real' : r.id === meId ? 'me' : undefined}>
-              <span className="ps-name">{r.name}</span>
-              <div className="ps-bar">
-                {r.n.map((n, i) => (
-                  <i key={i} className={`k${i}`} style={{ flexGrow: n, display: n ? undefined : 'none' }}>
-                    {n / total >= 0.12 && `${Math.round((n / total) * 100)}%`}
-                  </i>
-                ))}
-              </div>
-              <small>
-                1: {r.n[0]} · X: {r.n[1]} · 2: {r.n[2]}
-              </small>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="gp-note">Ordenado por quién marca más empates.</p>
-    </div>
   );
 }
