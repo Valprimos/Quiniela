@@ -1333,3 +1333,46 @@ html[data-theme='light'] .thlg .lg-dark { display: none; }
 html[data-theme='light'] .thlg .lg-light { display: block; }
 .teamhist.thall li { grid-template-columns: 46px 20px 20px 1fr auto 24px; }
 .teamhist.thall .thlg { width: 18px; height: 18px; }
+
+/* El pronóstico del grupo */
+.gp-hero { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1.5px solid var(--foco); border-radius: 12px; background: var(--panel); }
+.gp-hero > b { font-family: var(--font-display); font-size: 52px; line-height: 1; color: var(--foco-ink); }
+.gp-hero p { margin: 0; font-weight: 700; }
+.gp-hero small, .gp-note { color: var(--muted); font-size: 12px; }
+.gp-table { list-style: none; margin: 10px 0 18px; padding: 0; display: grid; gap: 4px; }
+.gp-row button, .gp-row.crowd { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; text-align: left; }
+.gp-row button { cursor: pointer; }
+.gp-row button[aria-pressed='true'] { border-color: var(--text); }
+.gp-row.crowd { border: 2px dashed var(--foco); }
+.gp-av { width: 30px; text-align: center; font-size: 20px; }
+.gp-name { flex: 1; min-width: 0; display: grid; font-weight: 600; }
+.gp-name small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.gp-row em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--muted); }
+.gp-row em.up { color: var(--ok); }
+.gp-row em.down { color: var(--ko); }
+.gp-row b { min-width: 34px; text-align: right; font-family: var(--font-display); font-size: 22px; }
+.gp-title { margin: 0 0 6px; font-weight: 700; }
+.gp-chart { display: flex; gap: 4px; overflow-x: auto; padding: 8px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); }
+.gp-col { flex: 1 0 28px; text-align: center; }
+.gp-col small { font-size: 11px; color: var(--muted); }
+.gp-bars { position: relative; height: 130px; }
+.gp-bars::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; border-top: 1.5px solid var(--line); }
+.gp-bars i { position: absolute; left: 18%; right: 18%; border-radius: 3px; }
+.gp-bars i.up { bottom: 50%; background: var(--ok); }
+.gp-bars i.down { top: 50%; background: var(--ko); }
+.gp-bars span { position: absolute; left: 0; right: 0; font-size: 11px; font-weight: 700; }
+
+/* Qué pone cada uno */
+.ps .k0 { --kc: #4c8dff; }
+.ps .k1 { --kc: #f59e0b; }
+.ps .k2 { --kc: #b07cff; }
+.ps-key { display: flex; gap: 14px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.ps-key span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: var(--kc); }
+.ps ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ps li { padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); }
+.ps li.me { border-color: var(--foco); }
+.ps li.real { border: 2px dashed var(--text); margin-bottom: 6px; }
+.ps-name { display: block; margin-bottom: 4px; font-weight: 700; }
+.ps-bar { display: flex; gap: 2px; height: 24px; border-radius: 6px; overflow: hidden; }
+.ps-bar i { flex-basis: 0; display: flex; align-items: center; justify-content: center; background: var(--kc); color: #06131a; font-style: normal; font-size: 12px; font-weight: 800; }
+.ps li small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }

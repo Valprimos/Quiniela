@@ -119,6 +119,14 @@ export type StatsDTO = {
     hardest: MatchInsight[];
     easiest: MatchInsight[];
   };
+  // Alguien que pusiera siempre lo más votado. Opcional por si la caché es anterior.
+  consensus?: {
+    points: number;
+    hits: number;
+    n: number; // partidos con algún pronóstico
+    ties: number; // partidos con empate a votos (se desempata 1, X, 2)
+    per: number[]; // puntos en cada ronda, alineado con evolution.rounds
+  };
   evolution: {
     rounds: Round[]; // solo las que ya tienen partidos terminados
     series: {
@@ -552,6 +560,41 @@ export function computeStats(input: {
     };
   });
 
+  const crowd = { points: 0, hits: 0, n: 0, ties: 0 };
+  const crowdPts = new Map<number, number>();
+  for (const m of finished) {
+    const votes = [...(predByMatch.get(m.id)?.values() ?? [])];
+    if (!votes.length) continue;
+    const count = (k: Pick) => votes.filter((v) => v === k).length;
+    const ranked = (['1', 'X', '2'] as Pick[]).sort((a, b) => count(b) - count(a));
+    if (count(ranked[0]) === count(ranked[1])) crowd.ties++;
+    // En el pleno al 15, el marcador más repetido
+    const scores = new Map<string, { home: number; away: number; n: number }>();
+    if (m.is_pleno) {
+      for (const g of plenoGuessByMatch.get(m.id)?.values() ?? []) {
+        const k = `${g.home}-${g.away}`;
+        scores.set(k, { ...g, n: (scores.get(k)?.n ?? 0) + 1 });
+      }
+    }
+    const score = [...scores.values()].sort((a, b) => b.n - a.n)[0];
+    const res = resultOf(m.status, m.home_score, m.away_score) as Pick;
+    const pts = pointsForPrediction({
+      result: res,
+      pick: ranked[0],
+      isPleno: m.is_pleno === true,
+      homeScore: m.home_score,
+      awayScore: m.away_score,
+      plenoHome: score?.home ?? null,
+      plenoAway: score?.away ?? null,
+      scoring,
+    });
+    crowd.n++;
+    if (ranked[0] === res) crowd.hits++;
+    crowd.points += pts;
+    crowdPts.set(rk(m), (crowdPts.get(rk(m)) ?? 0) + pts);
+  }
+  const consensus = { ...crowd, per: doneRounds.map((r) => crowdPts.get(r.key) ?? 0) };
+
   const siamese: Pair[] = [...pairs.entries()]
     .filter(([, c]) => c.n >= MIN_PAIR)
     .map(([k, c]) => {
@@ -578,6 +621,7 @@ export function computeStats(input: {
     .slice(0, 5);
 
   return {
+    consensus,
     finished: finished.length,
     comps,
     liga,

@@ -6,6 +6,7 @@ import type { StatsDTO, Rec, TeamAcc, MatchInsight } from '@/lib/stats';
 import type { LigaRow, Rec5 } from '@/lib/league';
 import { H2HBody } from './H2HModal';
 import PlayersView from './PlayersView';
+import { GroupPick } from './GroupPick';
 import LuckCard from './LuckCard';
 import Evolution from './Evolution';
 import CompLogo from './CompLogo';
@@ -273,6 +274,13 @@ function Grupo({ stats, meId }: { stats: StatsDTO; meId: string }) {
 
   return (
     <>
+      {stats.consensus && stats.consensus.n > 0 && (
+        <>
+          <h2 className="sh">El pronóstico del grupo</h2>
+          <GroupPick stats={stats} meId={meId} />
+        </>
+      )}
+
       <h2 className="sh">Lo que pasa y lo que pronosticáis</h2>
       {totalRes === 0 ? (
         <p className="muted">Aún no hay partidos terminados.</p>

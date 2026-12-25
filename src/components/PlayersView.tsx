@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { StatsDTO, PlayerStat, Round, Pair } from '@/lib/stats';
 import { COMP_COLOR, compColor, compName, fmt, pctOf } from './statsUtil';
+import { PickShare } from './GroupPick';
 import Avatar from './Avatar';
 import FormDotsTip from './FormDotsTip';
 import { useProfile, type ProfileTarget } from './PlayerProfile';
@@ -656,15 +657,13 @@ function PlayerCards({ stats, meId }: { stats: StatsDTO; meId: string }) {
 
             <div className="pboxes viz">
               {(['1', 'X', '2'] as const).map((k) => {
-                const pc = pctOf(p.byPick[k]);
+                const share = p.played ? (p.byPick[k].n / p.played) * 100 : 0;
                 return (
-                  <span key={k} style={{ '--w': `${pc ?? 0}%` } as CSSProperties}>
+                  <span key={k} style={{ '--w': `${share}%` } as CSSProperties}>
                     <em>{k}</em>
-                    <b>
-                      {fmt(pc)}
-                      {p.byPick[k].n ? '%' : ''}
-                    </b>
-                    <small>{p.byPick[k].n} veces</small>
+                    <b>{p.byPick[k].n}</b>
+                    <small>puesto, el {Math.round(share)}%</small>
+                    <small>{p.byPick[k].n ? `acierta ${fmt(pctOf(p.byPick[k]))}%` : 'sin datos'}</small>
                   </span>
                 );
               })}
@@ -727,6 +726,9 @@ export default function PlayersView({ stats, meId }: { stats: StatsDTO; meId: st
 
       <h2 className="sh">Siamesismo</h2>
       <Siamesismo stats={stats} meId={meId} />
+
+      <h2 className="sh">Qué pone cada uno</h2>
+      <PickShare stats={stats} meId={meId} />
 
       <h2 className="sh">Cada jugador</h2>
       <PlayerCards stats={stats} meId={meId} />
