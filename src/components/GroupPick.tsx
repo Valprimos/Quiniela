@@ -6,7 +6,7 @@ import type { StatsDTO } from '@/lib/stats';
 
 // El pronóstico del grupo: alguien que pone siempre lo más votado, comparado con cada jugador
 export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
-  const [who, setWho] = useState(meId);
+  const [open, setOpen] = useState<string | null>(null);
   const c = stats.consensus;
   const { rounds, series } = stats.evolution;
   if (!c || !c.n || !stats.players.length) return null;
@@ -25,18 +25,11 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
     })
     .sort((a, b) => b.p.points - a.p.points || a.p.name.localeCompare(b.p.name, 'es'));
   const above = rows.filter((r) => r.diff > 0).length;
-  const sel = rows.find((r) => r.p.playerId === who) ?? rows[0];
-  const per = perOf.get(sel.p.playerId) ?? [];
-  const max = Math.max(1, ...per.map((v, i) => (v == null ? 0 : Math.abs(v - c.per[i]))));
-  const groupRow = (
-    <li key="grupo" className="gp-row crowd">
-      <span className="gp-av" aria-hidden="true">👥</span>
-      <span className="gp-name">
-        El grupo<small>{c.hits} aciertos de {c.n}</small>
-      </span>
-      <b>{c.points}</b>
-    </li>
-  );
+  // El grupo entra en la tabla donde le tocan sus puntos (no ocupa puesto)
+  const table: (typeof rows[number] | null)[] = [...rows];
+  table.splice(above, 0, null);
+  const top = Math.max(1, c.points, ...rows.map((r) => r.p.points));
+  const bar = (pts: number) => <span className="rankbar" style={{ width: `${(Math.max(0, pts) / top) * 100}%` }} />;
 
   return (
     <details className="gp">
@@ -50,59 +43,78 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
         <b>{c.points} pts</b>
       </summary>
 
-      <ol className="gp-table">
-        {rows.map((r, i) => (
-          <FragmentRow key={r.p.playerId} showGroup={r.diff <= 0 && (i === 0 || rows[i - 1].diff > 0)} group={groupRow}>
-            <li className="gp-row">
-              <button type="button" aria-pressed={r.p.playerId === sel.p.playerId} onClick={() => setWho(r.p.playerId)}>
-                <Avatar id={r.p.playerId} name={r.p.name} v={r.p.avatar} size={30} />
-                <span className="gp-name">
-                  {r.p.name}
-                  <small>Jornadas: {r.w} ganadas, {r.d} empatadas, {r.l} perdidas</small>
+      <ol className="rank gp-rank">
+        {table.map((r) => {
+          if (!r)
+            return (
+              <li key="grupo" className="mn crowd">
+                {bar(c.points)}
+                <span className="pos">–</span>
+                <span className="who">
+                  <span className="gp-av" aria-hidden="true">👥</span>
+                  <span className="whoname">El grupo</span>
                 </span>
-                <em className={r.diff > 0 ? 'up' : r.diff < 0 ? 'down' : ''}>{r.diff > 0 ? `+${r.diff}` : r.diff}</em>
-                <b>{r.p.points}</b>
-              </button>
-            </li>
-          </FragmentRow>
-        ))}
-        {above === rows.length && groupRow}
-      </ol>
-
-      <p className="gp-title">{sel.p.name} contra el grupo, jornada a jornada</p>
-      <div className="gp-chart">
-        {rounds.map((r, i) => {
-          const v = per[i];
-          const diff = v == null ? null : v - c.per[i];
-          const h = diff ? (Math.abs(diff) / max) * 44 : 0;
+                <span className="delta" />
+                <span className="pctpts">{Math.round((c.hits / c.n) * 100)}%</span>
+                <span className="pts">{c.points}</span>
+              </li>
+            );
+          const pos = 1 + rows.filter((x) => x.p.points > r.p.points).length;
+          const id = r.p.playerId;
+          const per = perOf.get(id) ?? [];
+          const max = Math.max(1, ...per.map((v, i) => (v == null ? 0 : Math.abs(v - c.per[i]))));
           return (
-            <div key={r.key} className="gp-col" aria-label={`${r.label}: ${v == null ? 'sin pronosticar' : `${v} puntos`}, el grupo ${c.per[i]}`}>
-              <div className="gp-bars">
-                {diff != null && diff !== 0 && (
-                  <i className={diff > 0 ? 'up' : 'down'} style={{ height: `${h}%` }} />
-                )}
-                <span style={diff != null && diff < 0 ? { top: `${52 + h}%` } : { bottom: `${52 + h}%` }}>
-                  {diff == null ? '–' : diff > 0 ? `+${diff}` : diff}
-                </span>
-              </div>
-              <small>{r.short}</small>
-            </div>
+            <li key={id} className={`${pos <= 3 ? `m${pos}` : 'mn'}${id === meId ? ' me' : ''}`}>
+              {bar(r.p.points)}
+              <span className="pos">{pos}</span>
+              <span className="who">
+                <button type="button" className="plink gp-btn" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+                  <Avatar id={id} name={r.p.name} v={r.p.avatar} size={52} />
+                  <span className="whotxt">
+                    <span className="whoname">{r.p.name}</span>
+                    {id === meId && <span className="metag">tú</span>}
+                  </span>
+                </button>
+              </span>
+              <span className="delta">
+                {r.diff > 0 && <span className="up">+{r.diff}</span>}
+                {r.diff < 0 && <span className="down">{r.diff}</span>}
+                {r.diff === 0 && '='}
+              </span>
+              <span className="pctpts">{r.p.pct == null ? '' : `${Math.round(r.p.pct)}%`}</span>
+              <span className="pts">{r.p.points}</span>
+              {open === id && (
+                <div className="breakdown">
+                  <small>
+                    Contra el grupo: {r.w} jornadas ganadas, {r.d} empatadas, {r.l} perdidas
+                  </small>
+                  <div className="gp-chart">
+                    {rounds.map((round, i) => {
+                      const v = per[i];
+                      const diff = v == null ? null : v - c.per[i];
+                      const h = diff ? (Math.abs(diff) / max) * 36 : 0;
+                      return (
+                        <div key={round.key} className="gp-col" aria-label={`${round.label}: ${v == null ? 'sin pronosticar' : `${v} puntos`}, el grupo ${c.per[i]}`}>
+                          <div className="gp-bars">
+                            {!!diff && <i className={diff > 0 ? 'up' : 'down'} style={{ height: `${h}%` }} />}
+                            <span style={diff != null && diff < 0 ? { top: `${52 + h}%` } : { bottom: `${52 + h}%` }}>
+                              {diff == null ? '–' : diff > 0 ? `+${diff}` : diff}
+                            </span>
+                          </div>
+                          <small>{round.short}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ol>
       <p className="gp-note">
-        Toca un jugador para ver su gráfica. No pronosticar resta en el total. Si hay empate a votos se toma 1, luego X, luego 2
-        {c.ties > 0 && ` (ha pasado en ${c.ties} ${c.ties === 1 ? 'partido' : 'partidos'})`}.
+        Toca un jugador para ver sus jornadas. La cifra de color es la diferencia con el grupo. Empate a votos: 1, luego X, luego 2.
       </p>
     </details>
-  );
-}
-
-function FragmentRow({ showGroup, group, children }: { showGroup: boolean; group: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <>
-      {showGroup && group}
-      {children}
-    </>
   );
 }

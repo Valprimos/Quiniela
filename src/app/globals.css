@@ -1342,23 +1342,18 @@ html[data-theme='light'] .thlg .lg-light { display: block; }
 .gp summary b { font-family: var(--font-display); font-size: 20px; }
 .gp summary::after { content: '▾'; color: var(--muted); }
 .gp[open] summary::after { content: '▴'; }
-.gp-table { list-style: none; margin: 0 0 14px; padding: 0; }
-.gp-row button, .gp-row.crowd { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; }
-.gp-row button { cursor: pointer; }
-.gp-row button[aria-pressed='true'] { background: var(--panel-2); }
-.gp-row.crowd { color: var(--muted); }
-.gp-av { width: 30px; text-align: center; }
-.gp-name { flex: 1; min-width: 0; display: grid; font-size: 14px; }
-.gp-name small { font-size: 11px; color: var(--muted); }
-.gp-row em { font-style: normal; font-size: 12px; color: var(--muted); }
-.gp-row em.up { color: var(--ok); }
-.gp-row em.down { color: var(--ko); }
-.gp-row b { min-width: 30px; text-align: right; }
-.gp-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.gp-rank { margin: 0 -12px; }
+.gp-rank .gp-btn { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.gp-rank .gp-av { width: 52px; height: 52px; display: grid; place-items: center; flex: none; border: 2px dashed var(--muted); border-radius: 50%; font-size: 22px; }
+.gp-rank li.crowd .whoname { font-size: 17px; font-weight: 700; }
+.gp-rank .delta .up { color: var(--ok); }
+.gp-rank .delta .down { color: var(--ko); }
+.gp-rank .breakdown { margin-left: 0; }
+.gp-rank .breakdown small { font-size: 12px; color: var(--muted); }
 .gp-chart { display: flex; gap: 4px; overflow-x: auto; }
 .gp-col { flex: 1 0 26px; text-align: center; }
 .gp-col small { font-size: 11px; color: var(--muted); }
-.gp-bars { position: relative; height: 130px; }
+.gp-bars { position: relative; height: 100px; }
 .gp-bars::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; border-top: 1px solid var(--line); }
 .gp-bars i { position: absolute; left: 25%; right: 25%; border-radius: 2px; }
 .gp-bars i.up { bottom: 50%; background: var(--ok); }
