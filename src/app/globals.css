@@ -1369,13 +1369,14 @@ html[data-theme='light'] .thlg .lg-light { display: block; }
 .gp-nav small { font-size: 12px; color: var(--muted); }
 .gp-nav button { width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 50%; background: none; color: inherit; font-size: 20px; cursor: pointer; }
 .gp-nav button:disabled { opacity: 0.3; cursor: default; }
-.gp-matches ul { list-style: none; margin: 6px 0 0; padding: 0; }
-.gp-matches li { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 9px 0; border-top: 1px dashed var(--line); }
-.gp-match { display: grid; font-size: 14px; font-weight: 600; }
-.gp-match small { font-weight: 400; font-size: 12px; color: var(--muted); }
-.gp-res { font-weight: 800; font-size: 13px; }
-.gp-res.ok { color: var(--ok); }
-.gp-res.ko { color: var(--ko); }
-.gp-votes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.gp-votes > span { padding: 4px; border: 1.5px solid var(--line); border-radius: 4px; text-align: center; font-size: 12px; color: var(--muted); }
-.gp-votes > span.on { border-color: var(--foco); color: var(--text); font-weight: 700; }
+.gp-matches ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.gp-matches li { --rc: var(--ko); padding: 10px; border: 1.5px solid var(--rc); border-radius: 10px; background: color-mix(in srgb, var(--rc) 12%, var(--panel)); }
+.gp-matches li.ok { --rc: var(--ok); }
+.gp-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.gp-teams > span { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-align: center; }
+.gp-teams > b { font-family: var(--font-display); font-size: 26px; white-space: nowrap; }
+.gp-verdict { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 0; font-size: 13px; font-weight: 600; }
+.gp-verdict b { color: var(--rc); white-space: nowrap; }
+.gp-votes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.gp-votes > span { padding: 4px; border: 1.5px solid var(--line); border-radius: 6px; text-align: center; font-size: 13px; color: var(--muted); background: linear-gradient(90deg, color-mix(in srgb, var(--muted) 22%, transparent) var(--w), transparent var(--w)); }
+.gp-votes > span.on { border: 2px solid var(--rc); color: var(--text); font-weight: 800; }

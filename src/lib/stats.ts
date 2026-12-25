@@ -112,6 +112,9 @@ export type CrowdMatch = {
   votes: [number, number, number]; // cuántos pusieron 1, X y 2
   pick: Pick;
   score: string | null; // marcador que pondría, en el pleno al 15
+  pleno: boolean;
+  homeCrest: string | null;
+  awayCrest: string | null;
   pts: number;
 };
 
@@ -583,15 +586,10 @@ export function computeStats(input: {
     const count = (k: Pick) => votes.filter((v) => v === k).length;
     const ranked = (['1', 'X', '2'] as Pick[]).sort((a, b) => count(b) - count(a));
     if (count(ranked[0]) === count(ranked[1])) crowd.ties++;
-    // En el pleno al 15, el marcador más repetido
-    const scores = new Map<string, { home: number; away: number; n: number }>();
-    if (m.is_pleno) {
-      for (const g of plenoGuessByMatch.get(m.id)?.values() ?? []) {
-        const k = `${g.home}-${g.away}`;
-        scores.set(k, { ...g, n: (scores.get(k)?.n ?? 0) + 1 });
-      }
-    }
-    const score = [...scores.values()].sort((a, b) => b.n - a.n)[0];
+    // En el pleno al 15, la media de goles de cada equipo, redondeada
+    const guesses = m.is_pleno ? [...(plenoGuessByMatch.get(m.id)?.values() ?? [])] : [];
+    const avg = (side: 'home' | 'away') => Math.round(guesses.reduce((t, g) => t + g[side], 0) / guesses.length);
+    const score = guesses.length ? { home: avg('home'), away: avg('away') } : null;
     const res = resultOf(m.status, m.home_score, m.away_score) as Pick;
     const pts = pointsForPrediction({
       result: res,
@@ -611,6 +609,9 @@ export function computeStats(input: {
       round: rk(m),
       home: m.home_name,
       away: m.away_name,
+      homeCrest: m.home_crest,
+      awayCrest: m.away_crest,
+      pleno: m.is_pleno === true,
       homeScore: m.home_score,
       awayScore: m.away_score,
       votes: [count('1'), count('X'), count('2')],

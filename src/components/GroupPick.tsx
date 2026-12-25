@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { Crest } from './SeasonRank';
 import Avatar from './Avatar';
 import type { StatsDTO } from '@/lib/stats';
 
@@ -139,22 +140,41 @@ export function GroupPick({ stats, meId }: { stats: StatsDTO; meId: string }) {
             </button>
           </div>
           <ul>
-            {list.map((m) => (
-              <li key={m.id}>
-                <span className="gp-match">
-                  {m.home} {m.homeScore}-{m.awayScore} {m.away}
-                  {m.score && <small>Pleno al 15, pondría {m.score}</small>}
-                </span>
-                <span className={m.pts ? 'gp-res ok' : 'gp-res ko'}>{m.pts ? `+${m.pts}` : '✕'}</span>
-                <span className="gp-votes">
-                  {(['1', 'X', '2'] as const).map((sign, i) => (
-                    <span key={sign} className={m.pick === sign ? 'on' : undefined}>
-                      <b>{sign}</b> {m.votes[i]} {m.votes[i] === 1 ? 'voto' : 'votos'}
+            {list.map((m) => {
+              // En el pleno manda el marcador; en el resto, el signo
+              const ok = m.pleno ? m.pts > 0 : m.pick === (m.homeScore > m.awayScore ? '1' : m.homeScore < m.awayScore ? '2' : 'X');
+              const total = m.votes[0] + m.votes[1] + m.votes[2] || 1;
+              return (
+                <li key={m.id} className={ok ? 'ok' : 'ko'}>
+                  <div className="gp-teams">
+                    <span>
+                      <Crest src={m.homeCrest} size={34} />
+                      {m.home}
                     </span>
-                  ))}
-                </span>
-              </li>
-            ))}
+                    <b>
+                      {m.homeScore} - {m.awayScore}
+                    </b>
+                    <span>
+                      <Crest src={m.awayCrest} size={34} />
+                      {m.away}
+                    </span>
+                  </div>
+                  <p className="gp-verdict">
+                    {m.pleno ? `Pleno al 15: pondría ${m.score ?? 'nada'}` : `Pondría ${m.pick}`}
+                    <b>{ok ? `✓ +${m.pts}` : '✕ Falla'}</b>
+                  </p>
+                  {!m.pleno && (
+                    <div className="gp-votes">
+                      {(['1', 'X', '2'] as const).map((sign, i) => (
+                        <span key={sign} className={m.pick === sign ? 'on' : undefined} style={{ '--w': `${(m.votes[i] / total) * 100}%` } as CSSProperties}>
+                          <b>{sign}</b> {m.votes[i]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
