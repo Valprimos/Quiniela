@@ -282,3 +282,17 @@
 .sp-win-chip { min-height: 36px; padding: 4px 12px; font: inherit; font-size: 14px; color: var(--text); background: var(--panel); border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; }
 .sp-win-chip small { color: var(--muted); }
 .sp-win-chip[aria-pressed='true'] { border-color: var(--ok); background: rgba(21, 138, 70, 0.14); font-weight: 700; }
+
+/* Jugador medio */
+.sp-mid { padding: 12px 14px 2px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.sp-mid-title { margin: 0; font-weight: 600; }
+.sp-mid-total { display: block; font-family: var(--font-display); font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sp-mid-h { margin: 16px 0 8px; font-size: 16px; }
+.sp-mid-list { list-style: none; margin: 0; padding: 0; }
+.sp-mid-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.sp-mid-label { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.sp-mid-list b { min-width: 0; }
+.sp-mid-list small, .sp-mid-list em { font-size: 12px; color: var(--muted); font-style: normal; text-align: right; }
+.sp-mid-list em.hit { color: var(--text); font-weight: 700; }
+.sp-avg-pts { min-width: 30px; text-align: right; font-style: normal; font-size: 13px; color: var(--muted); }
+.sp-avg-pts.exact, .sp-avg-pts.zone { color: var(--text); font-weight: 700; }

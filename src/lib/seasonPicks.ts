@@ -438,3 +438,73 @@ export function isoToMadridLocal(iso: string): string {
   const g = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
   return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`;
 }
+
+// ---------- Jugador medio: lo más repetido ----------
+
+export type CommonPick = { key: string; names: string[]; count: number; pts: number; max: number; decided: boolean };
+
+// Por cada premio, el nombre más elegido (si hay empate se guardan todos y vale cualquiera de ellos).
+// En la Champions tienen que ser dos finalistas y un campeón: los empates se deshacen por votos a campeón y luego por nombre.
+export function commonPicks(
+  all: Record<string, string>[],
+  winners: Record<string, string[]>,
+  aliases: Aliases,
+  cfg: ScoringConfig = DEFAULT_SCORING
+) {
+  const resolved = resolveNames(
+    variantsOf(all.flatMap((a) => INDIVIDUAL_AWARD_KEYS.map((k) => a[k]).filter(Boolean))),
+    aliases
+  );
+  const tally = (names: string[]) => {
+    const m = new Map<string, { name: string; n: number }>();
+    for (const name of names) {
+      const k = nameKey(name);
+      if (!k) continue;
+      m.set(k, { name, n: (m.get(k)?.n ?? 0) + 1 });
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'es'));
+  };
+
+  const awards: CommonPick[] = AWARDS.map((a) => {
+    const votes = tally(
+      all.map((p) => cleanName(p[a.key])).filter(Boolean).map((x) => resolved[nameKey(x)] ?? x)
+    );
+    const count = votes[0]?.n ?? 0;
+    const names = votes.filter((v) => v.n === count).map((v) => v.name);
+    const w = (winners[a.key] ?? []).filter(Boolean);
+    const max = cfg.awards[a.key] ?? a.pts;
+    const hit = names.some((n) => w.some((x) => sameName(n, x)));
+    return { key: a.key, names, count, pts: hit ? max : 0, max, decided: w.length > 0 };
+  });
+
+  const champVotes = tally(all.map((p) => cleanName(p.champions_campeon)));
+  const asChamp = new Map(champVotes.map((v) => [nameKey(v.name), v.n]));
+  const finalVotes = tally(
+    all.flatMap((p) => [cleanName(p.champions_finalista1), cleanName(p.champions_finalista2)])
+  ).sort((a, b) => b.n - a.n || (asChamp.get(nameKey(b.name)) ?? 0) - (asChamp.get(nameKey(a.name)) ?? 0));
+  const finalists = finalVotes.slice(0, 2);
+  // El campeón del jugador medio sale de entre sus dos finalistas, igual que para cualquiera
+  const champion = [...finalists].sort((a, b) => (asChamp.get(nameKey(b.name)) ?? 0) - (asChamp.get(nameKey(a.name)) ?? 0))[0];
+  const scored = scoreChampions(
+    {
+      champions_finalista1: finalists[0]?.name ?? '',
+      champions_finalista2: finalists[1]?.name ?? '',
+      champions_campeon: champion?.name ?? '',
+    },
+    winners,
+    cfg
+  );
+  const champions: CommonPick[] = scored.rows.map((r) => ({
+    key: r.key,
+    names: r.pick ? [r.pick] : [],
+    count:
+      r.key === 'champions_campeon'
+        ? (asChamp.get(nameKey(r.pick)) ?? 0)
+        : (finalVotes.find((v) => nameKey(v.name) === nameKey(r.pick))?.n ?? 0),
+    pts: r.pts,
+    max: r.key === 'champions_campeon' ? cfg.champion : cfg.finalist,
+    decided: r.decided,
+  }));
+
+  return { awards, champions, points: [...awards, ...champions].reduce((s, r) => s + r.pts, 0) };
+}

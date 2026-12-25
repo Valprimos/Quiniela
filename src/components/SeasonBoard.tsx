@@ -2,7 +2,7 @@
 
 import Avatar from './Avatar';
 import { Crest, type TeamInfo } from './SeasonRank';
-import { INDIVIDUAL_AWARD_KEYS, ZoneKey, Zones, averageRanking, nameKey, resolveNames, variantsOf, zoneOf, type Aliases } from '@/lib/seasonPicks';
+import { INDIVIDUAL_AWARD_KEYS, ZoneKey, Zones, averageRanking, nameKey, resolveNames, variantsOf, zoneOf, type Aliases, type TeamScore } from '@/lib/seasonPicks';
 
 export type BoardPlayer = {
   playerId: string;
@@ -137,7 +137,9 @@ export function AverageTable({
   teams,
   zones,
   real,
+  scored,
 }: {
+  scored?: TeamScore[];
   lists: { name: string; ranking: string[] }[];
   teams: TeamInfo[];
   zones: Zones;
@@ -145,6 +147,7 @@ export function AverageTable({
 }) {
   const crest = new Map(teams.map((t) => [nameKey(t.name), t.crest]));
   const realPos = new Map((real ?? []).map((t, i) => [nameKey(t), i + 1]));
+  const ptsOf = new Map((scored ?? []).map((r) => [nameKey(r.team), r]));
   const rows = averageRanking(
     lists.map((l) => l.ranking),
     teams.map((t) => t.name)
@@ -161,6 +164,7 @@ export function AverageTable({
       <ol className="sp-avg">
         {rows.map((r, i) => {
           const zone: ZoneKey | null = zoneOf(i + 1, zones);
+          const score = ptsOf.get(nameKey(r.team));
           const hoy = realPos.get(nameKey(r.team));
           const left = pct(r.min);
           const width = Math.max(pct(r.max) - left, 1.5);
@@ -174,6 +178,7 @@ export function AverageTable({
                 <b className="sp-avg-num" aria-label={`posición media ${fmt(r.avg)}`}>
                   {fmt(r.avg)}
                 </b>
+                {score && <em className={`sp-avg-pts ${score.kind}`}>{score.pts ? `+${score.pts}` : '0'}</em>}
               </div>
               <div className="sp-avg-line">
                 <div className="sp-avg-bar" aria-hidden="true">

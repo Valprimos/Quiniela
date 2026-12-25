@@ -6,7 +6,7 @@ import { Crest, RankEditor, RankReadOnly, type TeamInfo } from './SeasonRank';
 import { AverageTable, AwardsBoard, type BoardDef } from './SeasonBoard';
 import { useBodyScrollLock } from '@/lib/useBodyScrollLock';
 import { RowsSkeleton } from './Skeleton';
-import {
+import { scoreRanking, commonPicks, averageRanking,
   AWARD_GROUP_LABEL,
   AwardDef,
   AwardScore,
@@ -620,7 +620,56 @@ function MediaTab({ data }: { data: Data }) {
   if (!data.closed || !data.everyone) return <Locked data={data} />;
   const lists = data.everyone.filter((e) => e.ranking?.length).map((e) => ({ name: e.name, ranking: e.ranking! }));
   if (!lists.length) return <p className="muted empty">Nadie hizo su clasificación a tiempo.</p>;
-  return <AverageTable lists={lists} teams={data.teams} zones={data.zones} real={data.results.order} />;
+
+  const order = averageRanking(lists.map((l) => l.ranking), data.teams.map((t) => t.name)).map((r) => r.team);
+  const table = scoreRanking(order, data.results.order, data.zones, data.scoring);
+  const players = data.everyone.filter((e) => e.hasPicks);
+  const common = commonPicks(players.map((e) => e.awards), data.results.awards, data.results.aliases ?? {}, data.scoring);
+  const total = table.points + common.points;
+  const place = 1 + players.filter((e) => e.total > total).length;
+  const labels = [
+    ...data.awardsDef.map((a) => ({ key: a.key, label: `${AWARD_GROUP_LABEL[a.group]}: ${a.label}` })),
+    ...data.championsPickDef.map((a) => ({ key: a.key, label: `Champions League: ${a.label}` })),
+  ];
+  const picks = [...common.awards, ...common.champions];
+
+  return (
+    <>
+      {players.length > 0 && (
+        <section className="sp-mid">
+          <p className="sp-mid-title">El jugador medio llevaría</p>
+          <b className="sp-mid-total">{total} pts</b>
+          <p className="sp-hint">
+            {table.points} de la clasificación y {common.points} de premios y Champions. Quedaría {place}.º entre {players.length + 1}.
+            {data.results.source === 'provisional' && ' Con la tabla de hoy, puede cambiar.'}
+          </p>
+        </section>
+      )}
+
+      <h3 className="sp-mid-h">Lo más repetido</h3>
+      <ul className="sp-mid-list">
+        {labels.map(({ key, label }) => {
+          const p = picks.find((x) => x.key === key);
+          if (!p) return null;
+          return (
+            <li key={key}>
+              <span className="sp-mid-label">{label}</span>
+              <b>{p.names.length ? p.names.join(' / ') : 'Nadie ha elegido'}</b>
+              {p.count > 0 && (
+                <small>
+                  {p.names.length > 1 ? `empate, ×${p.count} cada uno` : `×${p.count}`}
+                </small>
+              )}
+              <em className={p.pts ? 'hit' : ''}>{p.decided ? `+${p.pts}` : `vale ${p.max}`}</em>
+            </li>
+          );
+        })}
+      </ul>
+
+      <h3 className="sp-mid-h">Clasificación media</h3>
+      <AverageTable lists={lists} teams={data.teams} zones={data.zones} real={data.results.order} scored={table.rows} />
+    </>
+  );
 }
 
 function RankingTab({ data }: { data: Data }) {
