@@ -617,6 +617,7 @@ function Locked({ data }: { data: Data }) {
 
 // Clasificación media de La Liga según lo que hemos puesto todos
 function MediaTab({ data }: { data: Data }) {
+  const [view, setView] = useState<'equipos' | 'repetidos'>('equipos');
   if (!data.closed || !data.everyone) return <Locked data={data} />;
   const lists = data.everyone.filter((e) => e.ranking?.length).map((e) => ({ name: e.name, ranking: e.ranking! }));
   if (!lists.length) return <p className="muted empty">Nadie hizo su clasificación a tiempo.</p>;
@@ -627,47 +628,65 @@ function MediaTab({ data }: { data: Data }) {
   const common = commonPicks(players.map((e) => e.awards), data.results.awards, data.results.aliases ?? {}, data.scoring);
   const total = table.points + common.points;
   const place = 1 + players.filter((e) => e.total > total).length;
-  const labels = [
-    ...data.awardsDef.map((a) => ({ key: a.key, label: `${AWARD_GROUP_LABEL[a.group]}: ${a.label}` })),
-    ...data.championsPickDef.map((a) => ({ key: a.key, label: `Champions League: ${a.label}` })),
-  ];
   const picks = [...common.awards, ...common.champions];
+  const groups = [
+    ...(['liga', 'champions', 'mundial'] as const).map((g) => ({
+      id: g as string,
+      title: g === 'mundial' ? 'Premios mundiales' : AWARD_GROUP_LABEL[g],
+      items: data.awardsDef.filter((x) => x.group === g).map((x) => ({ key: x.key, label: x.label })),
+    })),
+  ];
+  groups.find((g) => g.id === 'champions')?.items.push(...data.championsPickDef.map((x) => ({ key: x.key, label: x.label })));
 
   return (
     <>
+      <div className="sp-seg" role="group" aria-label="Qué ver">
+        <button type="button" aria-pressed={view === 'equipos'} onClick={() => setView('equipos')}>Equipos</button>
+        <button type="button" aria-pressed={view === 'repetidos'} onClick={() => setView('repetidos')}>Lo más repetido</button>
+      </div>
+
       {players.length > 0 && (
-        <section className="sp-mid">
-          <p className="sp-mid-title">El jugador medio llevaría</p>
-          <b className="sp-mid-total">{total} pts</b>
-          <p className="sp-hint">
-            {table.points} de la clasificación y {common.points} de premios y Champions. Quedaría {place}.º entre {players.length + 1}.
-            {data.results.source === 'provisional' && ' Con la tabla de hoy, puede cambiar.'}
-          </p>
-        </section>
+        <div className="sp-mid">
+          <b className="sp-mid-total">{total}<small> pts</small></b>
+          <div>
+            <p>El jugador medio quedaría {place}.º de {players.length + 1}</p>
+            <small>
+              {table.points} de equipos y {common.points} de premios
+              {data.results.source === 'provisional' && ', con la tabla de hoy'}
+            </small>
+          </div>
+        </div>
       )}
 
-      <h3 className="sp-mid-h">Lo más repetido</h3>
-      <ul className="sp-mid-list">
-        {labels.map(({ key, label }) => {
-          const p = picks.find((x) => x.key === key);
-          if (!p) return null;
-          return (
-            <li key={key}>
-              <span className="sp-mid-label">{label}</span>
-              <b>{p.names.length ? p.names.join(' / ') : 'Nadie ha elegido'}</b>
-              {p.count > 0 && (
-                <small>
-                  {p.names.length > 1 ? `empate, ×${p.count} cada uno` : `×${p.count}`}
-                </small>
-              )}
-              <em className={p.pts ? 'hit' : ''}>{p.decided ? `+${p.pts}` : `vale ${p.max}`}</em>
-            </li>
-          );
-        })}
-      </ul>
-
-      <h3 className="sp-mid-h">Clasificación media</h3>
-      <AverageTable lists={lists} teams={data.teams} zones={data.zones} real={data.results.order} scored={table.rows} />
+      {view === 'equipos' ? (
+        <AverageTable lists={lists} teams={data.teams} zones={data.zones} real={data.results.order} scored={table.rows} />
+      ) : (
+        groups.map((g) => (
+          <section key={g.id} className={`sp-mid-group g-${g.id}`}>
+            <h3>{g.title}</h3>
+            <ul>
+              {g.items.map(({ key, label }) => {
+                const p = picks.find((x) => x.key === key);
+                if (!p) return null;
+                return (
+                  <li key={key}>
+                    <div>
+                      <span>{label}</span>
+                      <b>{p.names.length ? p.names.join(' / ') : 'Nadie ha elegido'}</b>
+                      {p.count > 0 && (
+                        <small>
+                          {p.names.length > 1 ? `Empate, ${p.count} cada uno` : `Elegido por ${p.count} de ${players.length}`}
+                        </small>
+                      )}
+                    </div>
+                    <em className={p.pts ? 'hit' : ''}>{p.decided ? `+${p.pts}` : `vale ${p.max}`}</em>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      )}
     </>
   );
 }

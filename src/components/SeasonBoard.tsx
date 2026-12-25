@@ -1,8 +1,9 @@
 'use client';
 
+import { Fragment } from 'react';
 import Avatar from './Avatar';
 import { Crest, type TeamInfo } from './SeasonRank';
-import { INDIVIDUAL_AWARD_KEYS, ZoneKey, Zones, averageRanking, nameKey, resolveNames, variantsOf, zoneOf, type Aliases, type TeamScore } from '@/lib/seasonPicks';
+import { INDIVIDUAL_AWARD_KEYS, ZONE_LABEL, ZoneKey, Zones, averageRanking, nameKey, resolveNames, variantsOf, zoneOf, type Aliases, type TeamScore } from '@/lib/seasonPicks';
 
 export type BoardPlayer = {
   playerId: string;
@@ -168,8 +169,11 @@ export function AverageTable({
           const hoy = realPos.get(nameKey(r.team));
           const left = pct(r.min);
           const width = Math.max(pct(r.max) - left, 1.5);
+          const newZone = i === 0 || zone !== zoneOf(i, zones);
           return (
-            <li key={r.team} className={`sp-avg-row${zone ? ` z-${zone}` : ''}`}>
+            <Fragment key={r.team}>
+              {newZone && <li className={`sp-avg-sep${zone ? ` z-${zone}` : ''}`}>{zone ? ZONE_LABEL[zone].replace('*', '') : 'Zona media'}</li>}
+            <li className={`sp-avg-row${zone ? ` z-${zone}` : ''}`}>
               <div className="sp-avg-top">
                 <span className="sp-pos static">{i + 1}</span>
                 <Crest src={crest.get(nameKey(r.team))} size={22} />
@@ -191,6 +195,7 @@ export function AverageTable({
                 </small>
               </div>
             </li>
+            </Fragment>
           );
         })}
       </ol>

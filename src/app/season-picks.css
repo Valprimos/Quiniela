@@ -284,15 +284,35 @@
 .sp-win-chip[aria-pressed='true'] { border-color: var(--ok); background: rgba(21, 138, 70, 0.14); font-weight: 700; }
 
 /* Jugador medio */
-.sp-mid { padding: 12px 14px 2px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
-.sp-mid-title { margin: 0; font-weight: 600; }
-.sp-mid-total { display: block; font-family: var(--font-display); font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.sp-mid-h { margin: 16px 0 8px; font-size: 16px; }
-.sp-mid-list { list-style: none; margin: 0; padding: 0; }
-.sp-mid-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
-.sp-mid-label { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
-.sp-mid-list b { min-width: 0; }
-.sp-mid-list small, .sp-mid-list em { font-size: 12px; color: var(--muted); font-style: normal; text-align: right; }
-.sp-mid-list em.hit { color: var(--text); font-weight: 700; }
-.sp-avg-pts { min-width: 30px; text-align: right; font-style: normal; font-size: 13px; color: var(--muted); }
-.sp-avg-pts.exact, .sp-avg-pts.zone { color: var(--text); font-weight: 700; }
+.sp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 999px; }
+.sp-seg button { border: 0; border-radius: 999px; padding: 7px; background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+.sp-seg button[aria-pressed='true'] { background: var(--text); color: var(--panel); }
+.sp-mid { display: flex; align-items: center; gap: 14px; padding: 8px 14px; margin-bottom: 12px; border: 1px solid var(--foco); border-radius: 10px; }
+.sp-mid p { margin: 0; font-size: 14px; font-weight: 600; }
+.sp-mid div small { color: var(--muted); font-size: 12px; }
+.sp-mid-total { font-family: var(--font-display); font-size: 34px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-mid-total small { font-size: 14px; }
+
+.sp-avg-sep { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--zc, var(--muted)); }
+.sp-avg-sep::after { content: ''; flex: 1; height: 2px; border-radius: 1px; background: var(--zc, var(--line)); opacity: 0.45; }
+.sp-avg-sep:first-child { margin-top: 0; }
+.sp-avg-sep.z-champions { --zc: var(--z-champions); }
+.sp-avg-sep.z-europa { --zc: var(--z-europa); }
+.sp-avg-sep.z-conference { --zc: var(--z-conference); }
+.sp-avg-sep.z-relegation { --zc: var(--z-relegation); }
+.sp-avg-row[class*=' z-'] { background: color-mix(in srgb, var(--zc) 10%, var(--panel-2)); }
+.sp-avg-pts { min-width: 34px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 999px; text-align: center; font-style: normal; font-size: 12px; font-weight: 800; color: var(--muted); }
+.sp-avg-pts.exact { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+.sp-avg-pts.zone { border-color: var(--ok); color: var(--ok); }
+
+.sp-mid-group { --gc: var(--foco); margin-bottom: 12px; border: 1px solid var(--line); border-top: 4px solid var(--gc); border-radius: 10px; background: var(--panel-2); padding: 8px 12px 2px; }
+.sp-mid-group.g-liga { --gc: var(--z-europa); }
+.sp-mid-group.g-champions { --gc: var(--z-champions); }
+.sp-mid-group h3 { margin: 0; font-family: var(--font-display); font-size: 20px; }
+.sp-mid-group ul { list-style: none; margin: 0; padding: 0; }
+.sp-mid-group li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); margin-top: 6px; }
+.sp-mid-group li div { flex: 1; min-width: 0; display: grid; }
+.sp-mid-group li span, .sp-mid-group li small { font-size: 12px; color: var(--muted); }
+.sp-mid-group li b { font-size: 16px; overflow-wrap: anywhere; }
+.sp-mid-group li em { flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; font-style: normal; font-size: 12px; color: var(--muted); }
+.sp-mid-group li em.hit { background: var(--ok); border-color: var(--ok); color: var(--panel); font-weight: 800; }
